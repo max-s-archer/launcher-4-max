@@ -32,8 +32,14 @@ Current weather belongs to V1 fixed presentation. It is not a V2 adaptive capabi
 
 - A master switch on the Weather settings page controls the feature and defaults to off.
   While off, Home shows no weather presentation and starts no weather request. The saved
-  weather application remains saved. Turning the switch on again restores that setting
-  without asking the user to select it again.
+  weather application, the latest successful weather result, and its timestamp remain
+  saved. Turning the switch off does not delete that result. Turning the switch on again
+  restores the saved weather application without asking the user to select it again. When
+  the request conditions are met and a successful result exists, Home shows that result
+  first, then uses the 30-minute timestamp check below. Without a successful result, Home
+  starts with the failed state defined below. A switch turned off because precise location
+  permission was revoked follows the revocation result below instead of restoring the
+  cached result.
 
 - The date row shows one weather icon and the current temperature in Celsius to the right of
   the date. The icon and temperature form one interaction target, separate from the date
@@ -61,8 +67,10 @@ Current weather belongs to V1 fixed presentation. It is not a V2 adaptive capabi
   available. The unconfigured state uses the same failed-weather icon and temperature text
   `-`. Its distinction from a failed request is carried only by its accessibility
   description, `Weather not configured`. QWeather permits public
-  distribution when the application meets applicable legal requirements. Free quota remains
-  `To be decided`.
+  distribution when the application meets applicable legal requirements. QWeather's current
+  pricing includes the first 50,000 weather-service requests in each calendar month at
+  CNY 0. Requests above that quantity become metered. The current source is
+  <https://dev.qweather.com/docs/finance/pricing/>.
 - The first version uses the current system location and does not offer a manually selected
   city. Turning the switch on requests precise location permission only when the installed
   build contains a QWeather API Key. Without a Key, the switch may turn on, but Launcher4Max
@@ -70,16 +78,22 @@ Current weather belongs to V1 fixed presentation. It is not a V2 adaptive capabi
   location's coordinates to QWeather and no other location information. If permission is
   denied, the switch stays off, Home shows no weather, and no weather request starts.
   Launcher4Max shows one localized non-blocking explanation and does not ask again. Granting
-  permission later in system settings does not turn the switch on. Developer-option or
-  mock locations are not treated separately.
+  permission later in system settings does not turn the switch on. When precise location
+  permission is revoked while the feature is on, the next return to the foreground turns the
+  switch off. Home then shows no weather. It does not show the failed icon or keep the
+  previous result. Launcher4Max shows one localized non-blocking explanation and does not
+  request permission then. The saved weather application remains saved. Turning the switch
+  on again follows the permission request above. Developer-option or mock locations are not
+  treated separately.
 - Home distinguishes fresh data, a failed read, and an unconfigured state. A successful
-  result keeps the ordinary weather presentation until the next request resolves. It adds no
-  separate cached-weather mark. When the feature is turned on before any weather result
-  exists, Home starts with the failed-weather icon and temperature text `-`. It keeps that
-  state while the first request is unresolved, replaces it after success, and keeps it after
-  three failed attempts. A failed request, unavailable network, or temporarily unavailable
-  location shows the failed state immediately. It does not continue showing the previous
-  weather icon or temperature.
+  result adds no separate cached-weather mark. When the feature is turned on before any
+  weather result exists, Home starts with the failed-weather icon and temperature text `-`.
+  It keeps that state while the first request is unresolved, replaces it after success, and
+  keeps it after three failed attempts. While a failed request or unavailable network is
+  still retrying, Home keeps its current weather state unchanged. After three failed
+  attempts, Home shows the failed state and no longer shows the previous weather icon or
+  temperature. A temporarily unavailable location shows the failed state immediately and
+  does not keep the previous weather icon or temperature.
   The failed and unconfigured states use one failed-weather icon and the temperature text
   `-`. A successful result uses the accessibility description `Weather icon and Celsius
   temperature`. A failed result uses `Weather unavailable`. The exact failed icon and the
@@ -94,6 +108,12 @@ Current weather belongs to V1 fixed presentation. It is not a V2 adaptive capabi
 - Turning the feature on with precise location permission starts one request immediately.
   Location becoming available again also starts one request immediately. A temporarily
   unavailable location does not wait for that request before showing the failed state.
+  While weather is on, turning off the system location service follows that same result
+  on the next return to the foreground. The switch stays on, and the saved weather
+  application remains saved. Home shows the failed state immediately and does not keep the
+  previous result. Launcher4Max shows one localized non-blocking explanation. It does not
+  request permission or open system location settings. Turning the system location service
+  back on starts one request immediately.
   Returning to the foreground checks the timestamp of the latest successful weather refresh.
   When that timestamp is more than 30 minutes earlier, Launcher4Max starts one weather
   request and records a new timestamp only after that request succeeds. A failed request
