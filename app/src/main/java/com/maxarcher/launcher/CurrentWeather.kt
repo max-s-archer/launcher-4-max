@@ -27,6 +27,14 @@ internal class CurrentWeatherRequest(
     private val locationManager = context.applicationContext.getSystemService<LocationManager>()
 
     @SuppressLint("MissingPermission")
+    fun hasCurrentLocation(): Boolean =
+        locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) != null ||
+            locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER) != null
+
+    fun isLocationEnabled(): Boolean =
+        locationManager?.isLocationEnabled == true
+
+    @SuppressLint("MissingPermission")
     fun requestCurrent(): CurrentWeather? {
         val location = locationManager?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
             ?: locationManager?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
@@ -159,4 +167,50 @@ internal fun parseCurrentWeather(body: String): CurrentWeather? = try {
     }
 } catch (_: Exception) {
     null
+}
+
+internal data class CachedCurrentWeather(
+    val weather: CurrentWeather,
+    val refreshedAtMillis: Long,
+)
+
+internal class CurrentWeatherCache(context: Context) {
+    private val file = context.applicationContext.filesDir.resolve("current-weather.json")
+
+    fun read(): CachedCurrentWeather? = try {
+        if (!file.isFile) {
+            null
+        } else {
+            val json = JSONObject(file.readText())
+            CachedCurrentWeather(
+                weather = CurrentWeather(
+                    conditionCode = json.getString("conditionCode"),
+                    conditionText = json.optString("conditionText"),
+                    temperatureText = json.getString("temperatureText"),
+                    attributions = json.optJSONArray("attributions")?.let { values ->
+                        List(values.length(), values::optString).filter(String::isNotBlank)
+                    }.orEmpty(),
+                    iconSvg = json.optString("iconSvg").takeIf(String::isNotBlank),
+                ),
+                refreshedAtMillis = json.getLong("refreshedAtMillis"),
+            )
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    fun write(cache: CachedCurrentWeather) {
+        val attributions = org.json.JSONArray()
+        cache.weather.attributions.forEach(attributions::put)
+        file.writeText(
+            JSONObject()
+                .put("conditionCode", cache.weather.conditionCode)
+                .put("conditionText", cache.weather.conditionText)
+                .put("temperatureText", cache.weather.temperatureText)
+                .put("iconSvg", cache.weather.iconSvg.orEmpty())
+                .put("attributions", attributions)
+                .put("refreshedAtMillis", cache.refreshedAtMillis)
+                .toString(),
+        )
+    }
 }

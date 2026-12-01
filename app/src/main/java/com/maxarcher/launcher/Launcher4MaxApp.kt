@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -295,13 +296,62 @@ internal fun Launcher4MaxApp(
     var weatherApplicationSelectionOpen by remember { mutableStateOf(false) }
     var weatherLocationDenied by remember { mutableStateOf(false) }
     var currentWeather by remember { mutableStateOf<CurrentWeather?>(null) }
+    var weatherRefreshedAtMillis by remember { mutableLongStateOf(0L) }
+    var weatherFailureRoundAtMillis by remember { mutableLongStateOf(0L) }
+    var weatherRequestInFlight by remember { mutableStateOf(false) }
+    val weatherCache = remember(androidContext) { CurrentWeatherCache(androidContext) }
     val weatherRequest = remember(androidContext) { CurrentWeatherRequest(androidContext) }
-    fun requestCurrentWeather() {
+    LaunchedEffect(weatherCache) {
+        val cached = withContext(Dispatchers.IO) { weatherCache.read() }
+        if (cached != null && currentWeather == null) {
+            currentWeather = cached.weather
+            weatherRefreshedAtMillis = cached.refreshedAtMillis
+        }
+    }
+    fun requestCurrentWeather(force: Boolean = false) {
+        if (!weatherEnabled || !weatherConfigured || weatherRequestInFlight) return
+        val now = System.currentTimeMillis()
+        val fresh = weatherRefreshedAtMillis > 0L &&
+            now - weatherRefreshedAtMillis <= WEATHER_REFRESH_INTERVAL_MILLIS
+        val failedRoundActive = weatherFailureRoundAtMillis > 0L &&
+            now - weatherFailureRoundAtMillis <= WEATHER_REFRESH_INTERVAL_MILLIS
+        if (!force && (fresh || failedRoundActive)) return
+        if (!weatherRequest.isLocationEnabled() || !weatherRequest.hasCurrentLocation()) {
+            currentWeather = null
+            Toast.makeText(
+                androidContext,
+                R.string.weather_location_unavailable,
+                Toast.LENGTH_SHORT,
+            ).show()
+            return
+        }
+        weatherRequestInFlight = true
         scope.launch {
             val weather = withContext(Dispatchers.IO) {
-                weatherRequest.requestCurrent()
+                var result: CurrentWeather? = null
+                repeat(WEATHER_ATTEMPT_LIMIT) { attempt ->
+                    if (result == null) {
+                        result = weatherRequest.requestCurrent()
+                    }
+                }
+                result
             }
-            if (weatherEnabled) currentWeather = weather
+            weatherRequestInFlight = false
+            if (!weatherEnabled) return@launch
+            if (weather == null) {
+                currentWeather = null
+                weatherFailureRoundAtMillis = System.currentTimeMillis()
+            } else {
+                val refreshedAt = System.currentTimeMillis()
+                currentWeather = weather
+                weatherRefreshedAtMillis = refreshedAt
+                weatherFailureRoundAtMillis = 0L
+                withContext(Dispatchers.IO) {
+                    weatherCache.write(
+                        CachedCurrentWeather(weather, refreshedAt),
+                    )
+                }
+            }
         }
     }
     val weatherLocationPermissionLauncher = rememberLauncherForActivityResult(
@@ -960,6 +1010,8 @@ internal fun Launcher4MaxApp(
                                 R.string.weather_location_permission_revoked,
                                 Toast.LENGTH_SHORT,
                             ).show()
+                        } else if (weatherConfigured && weatherEnabled) {
+                            requestCurrentWeather()
                         }
                         val shouldRefreshInventory = externalLaunchPendingReturn ||
                             inventoryRefreshPendingReturn
@@ -1665,7 +1717,7 @@ internal fun Launcher4MaxApp(
                         hasPreciseLocationPermission() -> {
                             weatherEnabled = true
                             weatherLocationDenied = false
-                            requestCurrentWeather()
+                            requestCurrentWeather(force = true)
                         }
                         weatherLocationDenied -> Toast.makeText(
                             androidContext,
@@ -1710,6 +1762,9 @@ internal fun Launcher4MaxApp(
         }
     }
 }
+
+private const val WEATHER_REFRESH_INTERVAL_MILLIS = 30L * 60L * 1_000L
+private const val WEATHER_ATTEMPT_LIMIT = 3
 
 private class InMemoryFavoriteStore : FavoriteStore {
     private val mutableState = kotlinx.coroutines.flow.MutableStateFlow<FavoriteReadState>(

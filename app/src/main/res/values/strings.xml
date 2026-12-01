@@ -164,6 +164,7 @@
     <string name="weather_location_permission_revoked">
         Precise location was revoked, so current weather is off
     </string>
+    <string name="weather_location_unavailable">Current location is unavailable</string>
     <string name="weather_unavailable">Weather unavailable</string>
     <string name="weather_temperature_unavailable">-</string>
     <string name="home_bottom_app_bar">Home bottom app bar</string>
