@@ -87,6 +87,7 @@ internal enum class SettingsPage {
     Root,
     QuickActions,
     IconShape,
+    Weather,
     HomeBottomAppBar,
 }
 
@@ -107,6 +108,8 @@ internal fun SettingsScreen(
     homeBottomAppBarSaveInFlight: Boolean = false,
     homeBottomAppBarSafeWidthDp: Float? = null,
     onHomeBottomAppBarStateChange: (HomeBottomAppBarState) -> Unit = {},
+    weatherEnabled: Boolean = false,
+    onWeatherEnabledChange: (Boolean) -> Unit = {},
     page: SettingsPage = SettingsPage.Root,
     onPageChange: (SettingsPage) -> Unit = {},
     onBack: () -> Unit,
@@ -189,6 +192,7 @@ internal fun SettingsScreen(
             .graphicsLayer {
                 compositingStrategy = if (
                     page == SettingsPage.IconShape ||
+                    page == SettingsPage.Weather ||
                     page == SettingsPage.HomeBottomAppBar
                 ) {
                     CompositingStrategy.Offscreen
@@ -211,6 +215,7 @@ internal fun SettingsScreen(
                         SettingsPage.Root -> R.string.settings
                         SettingsPage.QuickActions -> R.string.quick_action_settings
                         SettingsPage.IconShape -> R.string.icon_shape
+                        SettingsPage.Weather -> R.string.weather
                         SettingsPage.HomeBottomAppBar -> R.string.home_bottom_app_bar
                     },
                 ),
@@ -234,6 +239,12 @@ internal fun SettingsScreen(
                         popupAnchorInWindow = anchor
                     },
                     onOpenServiceState = { showScreenLockExplanation = true },
+                    modifier = Modifier.weight(1f),
+                )
+            } else if (page == SettingsPage.Weather) {
+                WeatherSettingsContent(
+                    enabled = weatherEnabled,
+                    onEnabledChange = onWeatherEnabledChange,
                     modifier = Modifier.weight(1f),
                 )
             } else if (page == SettingsPage.HomeBottomAppBar) {
@@ -281,6 +292,14 @@ internal fun SettingsScreen(
                         supportingText = null,
                         onClick = { onPageChange(SettingsPage.IconShape) },
                         testTag = "settings_icon_shape",
+                    )
+                }
+                item(key = "weather") {
+                    PrimarySettingsItem(
+                        title = stringResource(R.string.weather),
+                        supportingText = null,
+                        onClick = { onPageChange(SettingsPage.Weather) },
+                        testTag = "settings_weather",
                     )
                 }
                 item(key = "home-bottom-app-bar") {

@@ -146,6 +146,12 @@
     <string name="settings_data_restore_confirm">恢复</string>
     <string name="quick_action_settings">快捷操作设置</string>
     <string name="icon_shape">图标形状</string>
+    <string name="weather">天气</string>
+    <string name="weather_enable">启用当前天气</string>
+    <string name="weather_provider">和风天气</string>
+    <string name="weather_application_not_selected">未选择</string>
+    <string name="weather_unavailable">天气不可用</string>
+    <string name="weather_temperature_unavailable">-</string>
     <string name="home_bottom_app_bar">主页底部常驻应用栏</string>
     <string name="home_bottom_app_bar_enable">启用主页底部常驻应用栏</string>
     <string name="home_bottom_app_bar_presentation">呈现方式</string>

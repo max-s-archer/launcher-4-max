@@ -22,6 +22,7 @@
     <dimen name="home_time_line_height">64sp</dimen>
     <dimen name="home_date_height">48dp</dimen>
     <dimen name="home_date_text_size">16sp</dimen>
+    <dimen name="home_weather_icon_size">24dp</dimen>
     <dimen name="home_date_line_height">24sp</dimen>
     <dimen name="home_date_text_start_inset">8dp</dimen>
 

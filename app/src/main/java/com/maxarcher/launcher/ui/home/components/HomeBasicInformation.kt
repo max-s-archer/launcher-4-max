@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,10 +37,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +65,7 @@ internal fun HomeBasicInformation(
     onRequestEditMode: () -> Unit,
     modifier: Modifier = Modifier,
     bindings: QuickActionBindings = QuickActionBindings(),
+    showWeather: Boolean = false,
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
 ) {
     val context = LocalContext.current
@@ -105,34 +110,57 @@ internal fun HomeBasicInformation(
                 style = LocalTextStyle.current.copy(shadow = foregroundShadow),
                 textAlign = TextAlign.Start,
             )
-            Text(
-                text = HomeDateTimeFormatter.dateAndWeekday(context, now),
-                modifier = Modifier
-                    .heightIn(min = dimensionResource(id = R.dimen.home_date_height))
-                    .testTag("home_date")
-                    .clickable(enabled = !editMode, role = Role.Button) {
-                        val calendarUri = CalendarContract.CONTENT_URI
-                            .buildUpon()
-                            .appendPath("time")
-                            .appendPath(now.toInstant().toEpochMilli().toString())
-                            .build()
-                        launchPlatformDestination(
-                            context = context,
-                            intent = Intent(Intent.ACTION_VIEW, calendarUri),
-                            failureMessage = R.string.calendar_unavailable,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = HomeDateTimeFormatter.dateAndWeekday(context, now),
+                    modifier = Modifier
+                        .heightIn(min = dimensionResource(id = R.dimen.home_date_height))
+                        .testTag("home_date")
+                        .clickable(enabled = !editMode, role = Role.Button) {
+                            val calendarUri = CalendarContract.CONTENT_URI
+                                .buildUpon()
+                                .appendPath("time")
+                                .appendPath(now.toInstant().toEpochMilli().toString())
+                                .build()
+                            launchPlatformDestination(
+                                context = context,
+                                intent = Intent(Intent.ACTION_VIEW, calendarUri),
+                                failureMessage = R.string.calendar_unavailable,
+                            )
+                        }
+                        .padding(
+                            start = dimensionResource(id = R.dimen.home_date_text_start_inset),
                         )
-                    }
-                    .padding(
-                        start = dimensionResource(id = R.dimen.home_date_text_start_inset),
+                        .wrapContentHeight(align = Alignment.CenterVertically),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = dimensionResource(id = R.dimen.home_date_text_size).value.sp,
+                    fontWeight = FontWeight.Normal,
+                    lineHeight = dimensionResource(id = R.dimen.home_date_line_height).value.sp,
+                    style = LocalTextStyle.current.copy(shadow = foregroundShadow),
+                    textAlign = TextAlign.Start,
+                )
+                if (showWeather) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_cloud_off),
+                        contentDescription = stringResource(R.string.weather_unavailable),
+                        modifier = Modifier
+                            .padding(
+                                start = dimensionResource(R.dimen.home_date_text_start_inset),
+                            )
+                            .size(dimensionResource(R.dimen.home_weather_icon_size))
+                            .testTag("home_weather"),
+                        tint = MaterialTheme.colorScheme.onBackground,
                     )
-                    .wrapContentHeight(align = Alignment.CenterVertically),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontSize = dimensionResource(id = R.dimen.home_date_text_size).value.sp,
-                fontWeight = FontWeight.Normal,
-                lineHeight = dimensionResource(id = R.dimen.home_date_line_height).value.sp,
-                style = LocalTextStyle.current.copy(shadow = foregroundShadow),
-                textAlign = TextAlign.Start,
-            )
+                    Text(
+                        text = stringResource(R.string.weather_temperature_unavailable),
+                        modifier = Modifier.padding(
+                            start = dimensionResource(R.dimen.home_date_text_start_inset),
+                        ),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                }
+            }
         }
         Spacer(
             modifier = Modifier

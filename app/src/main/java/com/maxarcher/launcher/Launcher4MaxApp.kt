@@ -277,6 +277,7 @@ internal fun Launcher4MaxApp(
     var favoriteSelectionSaving by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var settingsPage by remember { mutableStateOf(SettingsPage.Root) }
+    var weatherEnabled by remember { mutableStateOf(false) }
     var homeBottomAppBarState by remember { mutableStateOf(HomeBottomAppBarState()) }
     var homeBottomAppBarSaveInFlight by remember { mutableStateOf(false) }
     var homeBottomAppBarExpanded by remember { mutableStateOf(false) }
@@ -1152,6 +1153,7 @@ internal fun Launcher4MaxApp(
     }
     val wallpaperPreviewOpen = settingsOpen && (
         settingsPage == SettingsPage.IconShape ||
+            settingsPage == SettingsPage.Weather ||
             settingsPage == SettingsPage.HomeBottomAppBar
         )
 
@@ -1546,6 +1548,8 @@ internal fun Launcher4MaxApp(
                     }
                 },
                 page = settingsPage,
+                weatherEnabled = weatherEnabled,
+                onWeatherEnabledChange = { weatherEnabled = it },
                 onPageChange = { settingsPage = it },
                 onBack = {
                     if (settingsPage != SettingsPage.Root) {
