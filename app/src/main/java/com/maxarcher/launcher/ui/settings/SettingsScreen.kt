@@ -79,7 +79,10 @@ import com.maxarcher.launcher.QuickActionSlot
 import com.maxarcher.launcher.R
 import com.maxarcher.launcher.SettingsBackupControl
 import com.maxarcher.launcher.SettingsBackupState
+import com.maxarcher.launcher.LaunchableEntry
+import com.maxarcher.launcher.LaunchableInventoryState
 import com.maxarcher.launcher.storageValue
+import com.maxarcher.launcher.ui.drawer.WeatherApplicationSelectionList
 import com.maxarcher.launcher.ui.style.styleSettingsPanelSurface
 import kotlinx.coroutines.launch
 
@@ -110,6 +113,13 @@ internal fun SettingsScreen(
     onHomeBottomAppBarStateChange: (HomeBottomAppBarState) -> Unit = {},
     weatherEnabled: Boolean = false,
     onWeatherEnabledChange: (Boolean) -> Unit = {},
+    weatherApplicationLabel: String? = null,
+    weatherApplicationSelectionOpen: Boolean = false,
+    weatherInventoryState: LaunchableInventoryState = LaunchableInventoryState.Loading,
+    onOpenWeatherApplicationSelection: () -> Unit = {},
+    onCancelWeatherApplicationSelection: () -> Unit = {},
+    onSelectWeatherApplication: (LaunchableEntry) -> Unit = {},
+    onRetryWeatherInventory: () -> Unit = {},
     page: SettingsPage = SettingsPage.Root,
     onPageChange: (SettingsPage) -> Unit = {},
     onBack: () -> Unit,
@@ -209,20 +219,32 @@ internal fun SettingsScreen(
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            SettingsTopBar(
-                title = stringResource(
-                    when (page) {
-                        SettingsPage.Root -> R.string.settings
-                        SettingsPage.QuickActions -> R.string.quick_action_settings
-                        SettingsPage.IconShape -> R.string.icon_shape
-                        SettingsPage.Weather -> R.string.weather
-                        SettingsPage.HomeBottomAppBar -> R.string.home_bottom_app_bar
-                    },
-                ),
-                onBack = onBack,
-            )
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (page == SettingsPage.IconShape) {
+            val selectingWeatherApplication =
+                page == SettingsPage.Weather && weatherApplicationSelectionOpen
+            if (!selectingWeatherApplication) {
+                SettingsTopBar(
+                    title = stringResource(
+                        when (page) {
+                            SettingsPage.Root -> R.string.settings
+                            SettingsPage.QuickActions -> R.string.quick_action_settings
+                            SettingsPage.IconShape -> R.string.icon_shape
+                            SettingsPage.Weather -> R.string.weather
+                            SettingsPage.HomeBottomAppBar -> R.string.home_bottom_app_bar
+                        },
+                    ),
+                    onBack = onBack,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (selectingWeatherApplication) {
+                WeatherApplicationSelectionList(
+                    inventoryState = weatherInventoryState,
+                    onSelect = onSelectWeatherApplication,
+                    onNavigateBack = onCancelWeatherApplicationSelection,
+                    onRetry = onRetryWeatherInventory,
+                    modifier = Modifier.weight(1f),
+                )
+            } else if (page == SettingsPage.IconShape) {
                 IconShapeSettingsContent(
                     settings = iconShapeSettings,
                     saveInFlight = iconShapeSaveInFlight,
@@ -245,6 +267,8 @@ internal fun SettingsScreen(
                 WeatherSettingsContent(
                     enabled = weatherEnabled,
                     onEnabledChange = onWeatherEnabledChange,
+                    applicationLabel = weatherApplicationLabel,
+                    onSelectApplication = onOpenWeatherApplicationSelection,
                     modifier = Modifier.weight(1f),
                 )
             } else if (page == SettingsPage.HomeBottomAppBar) {

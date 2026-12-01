@@ -1,5 +1,6 @@
 package com.maxarcher.launcher.ui.settings
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.maxarcher.launcher.R
@@ -36,6 +38,8 @@ import com.maxarcher.launcher.EmptyAccessibilityLockController
 internal fun WeatherSettingsContent(
     enabled: Boolean,
     onEnabledChange: (Boolean) -> Unit,
+    applicationLabel: String?,
+    onSelectApplication: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -124,9 +128,11 @@ internal fun WeatherSettingsContent(
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            text = stringResource(R.string.weather_application_not_selected),
+            text = applicationLabel
+                ?: stringResource(R.string.weather_application_not_selected),
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onSelectApplication)
                 .padding(horizontal = dimensionResource(R.dimen.style_settings_panel_row_inset))
                 .testTag("weather_application"),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

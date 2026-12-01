@@ -278,6 +278,8 @@ internal fun Launcher4MaxApp(
     var settingsOpen by remember { mutableStateOf(false) }
     var settingsPage by remember { mutableStateOf(SettingsPage.Root) }
     var weatherEnabled by remember { mutableStateOf(false) }
+    var weatherApplication by remember { mutableStateOf<LaunchableIdentity?>(null) }
+    var weatherApplicationSelectionOpen by remember { mutableStateOf(false) }
     var homeBottomAppBarState by remember { mutableStateOf(HomeBottomAppBarState()) }
     var homeBottomAppBarSaveInFlight by remember { mutableStateOf(false) }
     var homeBottomAppBarExpanded by remember { mutableStateOf(false) }
@@ -621,6 +623,7 @@ internal fun Launcher4MaxApp(
         actionSheetSelection = null
         settingsOpen = false
         settingsPage = SettingsPage.Root
+        weatherApplicationSelectionOpen = false
         homeCoordinator.dismissEditMode()
         // System Home cancels an unpublished one-shot drop before it can persist.
         homeCoordinator.endOneShot()
@@ -987,7 +990,16 @@ internal fun Launcher4MaxApp(
         settleTo(AppSurface.Home)
     }
 
+    BackHandler(
+        enabled = settingsOpen &&
+            settingsPage == SettingsPage.Weather &&
+            weatherApplicationSelectionOpen,
+    ) {
+        weatherApplicationSelectionOpen = false
+    }
+
     BackHandler(enabled = settingsOpen && settingsPage != SettingsPage.Root) {
+        weatherApplicationSelectionOpen = false
         settingsPage = SettingsPage.Root
     }
 
@@ -1269,6 +1281,38 @@ internal fun Launcher4MaxApp(
                 onHomeBottomAppBarExpandedChange = { homeBottomAppBarExpanded = it },
                 onCommitFavoriteComposition = homeCoordinator::commitFavoriteComposition,
                 onCommitModuleOrder = favoriteEditor::reorderModules,
+                showWeather = weatherEnabled,
+                onWeatherClick = {
+                    val selected = weatherApplication
+                    val entry = (inventoryState as? LaunchableInventoryState.Content)
+                        ?.entries
+                        ?.firstOrNull { it.identity == selected }
+                    when {
+                        selected == null -> Toast.makeText(
+                            androidContext,
+                            R.string.weather_application_not_selected_explanation,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+
+                        entry == null -> Toast.makeText(
+                            androidContext,
+                            unavailableFavoriteMessage,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+
+                        homeActivationGuard.tryAcquire() -> {
+                            if (entryLauncher.launch(entry)) {
+                                externalLaunchPendingReturn = true
+                            } else {
+                                Toast.makeText(
+                                    androidContext,
+                                    launchFailureMessage,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
+                        }
+                    }
+                },
                 onLaunchFavorite = { availability ->
                     when {
                         availability !is FavoriteAvailability.Available -> {
@@ -1550,9 +1594,30 @@ internal fun Launcher4MaxApp(
                 page = settingsPage,
                 weatherEnabled = weatherEnabled,
                 onWeatherEnabledChange = { weatherEnabled = it },
+                weatherApplicationLabel = (
+                    inventoryState as? LaunchableInventoryState.Content
+                    )?.entries?.firstOrNull { it.identity == weatherApplication }?.label,
+                weatherApplicationSelectionOpen = weatherApplicationSelectionOpen,
+                weatherInventoryState = inventoryState,
+                onOpenWeatherApplicationSelection = {
+                    weatherApplicationSelectionOpen = true
+                },
+                onCancelWeatherApplicationSelection = {
+                    weatherApplicationSelectionOpen = false
+                },
+                onSelectWeatherApplication = { entry ->
+                    weatherApplication = entry.identity
+                    weatherApplicationSelectionOpen = false
+                },
+                onRetryWeatherInventory = {
+                    scope.launch { inventoryCoordinator.load(showLoading = false) }
+                },
                 onPageChange = { settingsPage = it },
                 onBack = {
-                    if (settingsPage != SettingsPage.Root) {
+                    if (settingsPage == SettingsPage.Weather && weatherApplicationSelectionOpen) {
+                        weatherApplicationSelectionOpen = false
+                    } else if (settingsPage != SettingsPage.Root) {
+                        weatherApplicationSelectionOpen = false
                         settingsPage = SettingsPage.Root
                     } else {
                         settingsOpen = false

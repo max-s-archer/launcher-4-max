@@ -153,6 +153,9 @@
     <string name="weather_enable">Enable current weather</string>
     <string name="weather_provider">QWeather</string>
     <string name="weather_application_not_selected">Not selected</string>
+    <string name="weather_application_not_selected_explanation">
+        Select a weather application in Settings
+    </string>
     <string name="weather_unavailable">Weather unavailable</string>
     <string name="weather_temperature_unavailable">-</string>
     <string name="home_bottom_app_bar">Home bottom app bar</string>

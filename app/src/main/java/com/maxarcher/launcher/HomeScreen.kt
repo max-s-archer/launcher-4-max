@@ -101,6 +101,8 @@ internal fun HomeScreen(
         transform: (OrderedFavoriteAggregate) -> OrderedFavoriteAggregate,
     ) -> OrderedFavoriteAggregate? = { transform -> transform(OrderedFavoriteAggregate()) },
     onCommitModuleOrder: suspend (List<String>) -> Boolean = { false },
+    showWeather: Boolean = false,
+    onWeatherClick: () -> Unit = {},
     accessibilityLockController: AccessibilityLockController = EmptyAccessibilityLockController,
     quickActionBindings: QuickActionBindings = QuickActionBindings(),
     showDefaultLauncherPrompt: Boolean = false,
@@ -277,6 +279,9 @@ internal fun HomeScreen(
                 accessibilityLockController = accessibilityLockController,
                 onRequestEditMode = onRequestEditMode,
                 bindings = quickActionBindings,
+                showWeather = showWeather,
+                weatherInteractive = true,
+                onWeatherClick = onWeatherClick,
                 modifier = Modifier.padding(
                     top = contentPadding,
                     start = contentPadding,

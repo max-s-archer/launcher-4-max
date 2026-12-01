@@ -1231,6 +1231,197 @@ private fun DrawerApplicationList(
     }
 }
 
+/**
+ * Opaque single-selection list for the weather application. It reuses the launchable
+ * inventory, search, and trailing index, but it is not Drawer and does not launch.
+ */
+@Composable
+internal fun WeatherApplicationSelectionList(
+    inventoryState: LaunchableInventoryState,
+    onSelect: (LaunchableEntry) -> Unit,
+    onNavigateBack: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+    val displaySettings = remember { DrawerDisplaySettings() }
+    val sections = when (inventoryState) {
+        is LaunchableInventoryState.Content ->
+            inventoryState.snapshot.drawerSectionsFor(locale)
+        is LaunchableInventoryState.Error ->
+            inventoryState.lastKnownSnapshot?.drawerSectionsFor(locale)
+        LaunchableInventoryState.Loading -> null
+    }
+    var searchActive by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    val searchFocusRequester = remember { FocusRequester() }
+    val visibleSections = remember(sections, searchQuery, searchActive) {
+        if (searchActive) {
+            filterDrawerSections(sections.orEmpty(), searchQuery)
+        } else {
+            sections.orEmpty()
+        }
+    }
+    val listState = rememberLazyListState()
+    val sectionRanges = rememberDrawerSectionRanges(
+        sections = visibleSections,
+        displaySettings = displaySettings,
+        includeSettings = false,
+    )
+    val sectionAnchors = remember(sectionRanges) {
+        sectionRanges.associate { it.label to it.startIndex }
+    }
+    val coroutineScope = rememberCoroutineScope()
+    var activeIndexLabel by remember { mutableStateOf<String?>(null) }
+    var indexJumpJob by remember { mutableStateOf<Job?>(null) }
+    LaunchedEffect(searchActive, sectionRanges) {
+        indexJumpJob?.cancel()
+        activeIndexLabel = null
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("weather_application_selection"),
+    ) {
+        DrawerSearchTopBar(
+            searchActive = searchActive,
+            query = searchQuery,
+            focusRequester = searchFocusRequester,
+            onNavigateBack = onNavigateBack,
+            onEnterSearch = { searchActive = true },
+            onQueryChange = { searchQuery = it },
+            onClearSearch = { searchQuery = "" },
+            onCancelSearch = {
+                searchActive = false
+                searchQuery = ""
+            },
+            onOpenDisplaySettings = {},
+            idleTrailingAction = {},
+        )
+        DrawerTopBarDivider()
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            when {
+                sections == null -> {
+                    Text(
+                        text = stringResource(R.string.drawer_loading_applications),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .testTag("weather_application_selection_loading"),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                searchActive && searchQuery.isNotBlank() && visibleSections.isEmpty() -> {
+                    Text(
+                        text = stringResource(R.string.drawer_no_matching_apps),
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .testTag("weather_application_selection_empty"),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                sections.isEmpty() && inventoryState is LaunchableInventoryState.Error -> {
+                    Column(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.drawer_unable_to_load_applications),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                }
+                else -> {
+                    val gridBoundary = dimensionResource(R.dimen.drawer_application_grid_boundary)
+                    val cellInset = dimensionResource(
+                        R.dimen.drawer_application_cell_horizontal_inset,
+                    )
+                    val indexWidth = dimensionResource(R.dimen.drawer_index_width)
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("weather_application_selection_list"),
+                        contentPadding = PaddingValues(
+                            start = gridBoundary,
+                            end = gridBoundary + indexWidth,
+                        ),
+                        state = listState,
+                    ) {
+                        visibleSections.forEach { section ->
+                            item(key = "weather_section:${section.label}") {
+                                DrawerSectionHeader(
+                                    label = section.label,
+                                    modifier = Modifier.padding(start = cellInset),
+                                )
+                            }
+                            items(
+                                items = section.entries,
+                                key = { entry ->
+                                    "weather:${entry.identity.profileSerialNumber}:" +
+                                        entry.identity.componentName.flattenToString()
+                                },
+                            ) { entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(drawerApplicationRowHeight(displaySettings))
+                                        .clickable(
+                                            interactionSource = null,
+                                            indication = null,
+                                            role = Role.Button,
+                                            onClick = { onSelect(entry) },
+                                        )
+                                        .testTag("weather_application_selection_row"),
+                                    contentAlignment = Alignment.CenterStart,
+                                ) {
+                                    DrawerApplicationContent(
+                                        entry = entry,
+                                        displaySettings = displaySettings,
+                                        searchQuery = searchQuery.takeIf { searchActive },
+                                        modifier = Modifier.padding(horizontal = cellInset),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (visibleSections.isNotEmpty()) {
+                        DrawerAlphabetIndex(
+                            labels = visibleSections.map(DrawerSection::label),
+                            modifier = Modifier.align(Alignment.CenterEnd),
+                            onSelect = { label, immediate ->
+                                val anchor = sectionAnchors.getValue(label)
+                                indexJumpJob?.cancel()
+                                indexJumpJob = coroutineScope.launch {
+                                    if (immediate) {
+                                        listState.scrollToItem(anchor)
+                                    } else {
+                                        listState.animateScrollToItem(anchor)
+                                    }
+                                }
+                            },
+                            onActiveLabelChange = { activeIndexLabel = it },
+                            onSelectSettings = {},
+                            includeSettings = false,
+                        )
+                        activeIndexLabel?.let { label ->
+                            DrawerIndexBubble(label = label)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DrawerSectionHeader(
     label: String,

@@ -150,6 +150,7 @@
     <string name="weather_enable">启用当前天气</string>
     <string name="weather_provider">和风天气</string>
     <string name="weather_application_not_selected">未选择</string>
+    <string name="weather_application_not_selected_explanation">请先在设置中选择天气应用</string>
     <string name="weather_unavailable">天气不可用</string>
     <string name="weather_temperature_unavailable">-</string>
     <string name="home_bottom_app_bar">主页底部常驻应用栏</string>

@@ -95,6 +95,7 @@ internal fun DrawerSearchTopBar(
     onCancelSearch: () -> Unit,
     onOpenDisplaySettings: () -> Unit,
     modifier: Modifier = Modifier,
+    idleTrailingAction: (@Composable () -> Unit)? = null,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val animationDuration = integerResource(id = R.integer.short_property_animation_duration_ms)
@@ -303,6 +304,8 @@ internal fun DrawerSearchTopBar(
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
+            } else if (idleTrailingAction != null) {
+                idleTrailingAction()
             } else {
                 IconButton(
                     onClick = onOpenDisplaySettings,

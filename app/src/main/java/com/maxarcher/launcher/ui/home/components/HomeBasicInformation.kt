@@ -66,6 +66,8 @@ internal fun HomeBasicInformation(
     modifier: Modifier = Modifier,
     bindings: QuickActionBindings = QuickActionBindings(),
     showWeather: Boolean = false,
+    weatherInteractive: Boolean = false,
+    onWeatherClick: () -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
 ) {
     val context = LocalContext.current
@@ -140,25 +142,35 @@ internal fun HomeBasicInformation(
                     textAlign = TextAlign.Start,
                 )
                 if (showWeather) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_cloud_off),
-                        contentDescription = stringResource(R.string.weather_unavailable),
+                    Row(
                         modifier = Modifier
-                            .padding(
-                                start = dimensionResource(R.dimen.home_date_text_start_inset),
+                            .clickable(
+                                enabled = weatherInteractive && !editMode,
+                                role = Role.Button,
+                                onClick = onWeatherClick,
                             )
-                            .size(dimensionResource(R.dimen.home_weather_icon_size))
                             .testTag("home_weather"),
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
-                    Text(
-                        text = stringResource(R.string.weather_temperature_unavailable),
-                        modifier = Modifier.padding(
-                            start = dimensionResource(R.dimen.home_date_text_start_inset),
-                        ),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_cloud_off),
+                            contentDescription = stringResource(R.string.weather_unavailable),
+                            modifier = Modifier
+                                .padding(
+                                    start = dimensionResource(R.dimen.home_date_text_start_inset),
+                                )
+                                .size(dimensionResource(R.dimen.home_weather_icon_size)),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            text = stringResource(R.string.weather_temperature_unavailable),
+                            modifier = Modifier.padding(
+                                start = dimensionResource(R.dimen.home_date_text_start_inset),
+                            ),
+                            color = MaterialTheme.colorScheme.onBackground,
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                    }
                 }
             }
         }
