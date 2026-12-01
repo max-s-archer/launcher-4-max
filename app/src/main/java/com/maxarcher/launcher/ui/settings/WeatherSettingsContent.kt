@@ -37,6 +37,7 @@ import com.maxarcher.launcher.EmptyAccessibilityLockController
 @Composable
 internal fun WeatherSettingsContent(
     enabled: Boolean,
+    weatherConfigured: Boolean,
     onEnabledChange: (Boolean) -> Unit,
     applicationLabel: String?,
     onSelectApplication: () -> Unit,
@@ -112,6 +113,7 @@ internal fun WeatherSettingsContent(
                     accessibilityLockController = EmptyAccessibilityLockController,
                     onRequestEditMode = {},
                     showWeather = enabled,
+                    weatherConfigured = weatherConfigured,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("weather_preview"),

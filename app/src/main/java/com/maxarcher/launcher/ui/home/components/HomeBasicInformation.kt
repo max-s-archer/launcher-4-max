@@ -66,6 +66,7 @@ internal fun HomeBasicInformation(
     modifier: Modifier = Modifier,
     bindings: QuickActionBindings = QuickActionBindings(),
     showWeather: Boolean = false,
+    weatherConfigured: Boolean = true,
     weatherInteractive: Boolean = false,
     onWeatherClick: () -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
@@ -154,7 +155,13 @@ internal fun HomeBasicInformation(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_cloud_off),
-                            contentDescription = stringResource(R.string.weather_unavailable),
+                            contentDescription = stringResource(
+                                if (weatherConfigured) {
+                                    R.string.weather_unavailable
+                                } else {
+                                    R.string.weather_not_configured
+                                },
+                            ),
                             modifier = Modifier
                                 .padding(
                                     start = dimensionResource(R.dimen.home_date_text_start_inset),

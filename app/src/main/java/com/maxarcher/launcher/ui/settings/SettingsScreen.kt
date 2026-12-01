@@ -112,6 +112,7 @@ internal fun SettingsScreen(
     homeBottomAppBarSafeWidthDp: Float? = null,
     onHomeBottomAppBarStateChange: (HomeBottomAppBarState) -> Unit = {},
     weatherEnabled: Boolean = false,
+    weatherConfigured: Boolean = true,
     onWeatherEnabledChange: (Boolean) -> Unit = {},
     weatherApplicationLabel: String? = null,
     weatherApplicationSelectionOpen: Boolean = false,
@@ -266,6 +267,7 @@ internal fun SettingsScreen(
             } else if (page == SettingsPage.Weather) {
                 WeatherSettingsContent(
                     enabled = weatherEnabled,
+                    weatherConfigured = weatherConfigured,
                     onEnabledChange = onWeatherEnabledChange,
                     applicationLabel = weatherApplicationLabel,
                     onSelectApplication = onOpenWeatherApplicationSelection,

@@ -156,6 +156,13 @@
     <string name="weather_application_not_selected_explanation">
         Select a weather application in Settings
     </string>
+    <string name="weather_not_configured">Weather not configured</string>
+    <string name="weather_location_permission_denied">
+        Precise location is required for current weather
+    </string>
+    <string name="weather_location_permission_revoked">
+        Precise location was revoked, so current weather is off
+    </string>
     <string name="weather_unavailable">Weather unavailable</string>
     <string name="weather_temperature_unavailable">-</string>
     <string name="home_bottom_app_bar">Home bottom app bar</string>

@@ -1,7 +1,11 @@
 package com.maxarcher.launcher
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -38,6 +42,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -163,6 +168,12 @@ internal fun Launcher4MaxApp(
     accessibilityLockController: AccessibilityLockController = EmptyAccessibilityLockController,
 ) {
     val androidContext = LocalContext.current
+    val weatherConfigured = BuildConfig.QWEATHER_API_KEY.isNotBlank()
+    fun hasPreciseLocationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(
+            androidContext,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -280,6 +291,23 @@ internal fun Launcher4MaxApp(
     var weatherEnabled by remember { mutableStateOf(false) }
     var weatherApplication by remember { mutableStateOf<LaunchableIdentity?>(null) }
     var weatherApplicationSelectionOpen by remember { mutableStateOf(false) }
+    var weatherLocationDenied by remember { mutableStateOf(false) }
+    val weatherLocationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) {
+            weatherEnabled = true
+            weatherLocationDenied = false
+        } else {
+            weatherEnabled = false
+            weatherLocationDenied = true
+            Toast.makeText(
+                androidContext,
+                R.string.weather_location_permission_denied,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
     var homeBottomAppBarState by remember { mutableStateOf(HomeBottomAppBarState()) }
     var homeBottomAppBarSaveInFlight by remember { mutableStateOf(false) }
     var homeBottomAppBarExpanded by remember { mutableStateOf(false) }
@@ -908,6 +936,18 @@ internal fun Launcher4MaxApp(
                         )
                     }
                     if (hasResumed && wasPaused) {
+                        if (
+                            weatherConfigured &&
+                            weatherEnabled &&
+                            !hasPreciseLocationPermission()
+                        ) {
+                            weatherEnabled = false
+                            Toast.makeText(
+                                androidContext,
+                                R.string.weather_location_permission_revoked,
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
                         val shouldRefreshInventory = externalLaunchPendingReturn ||
                             inventoryRefreshPendingReturn
                         if (externalLaunchPendingReturn) {
@@ -1282,6 +1322,7 @@ internal fun Launcher4MaxApp(
                 onCommitFavoriteComposition = homeCoordinator::commitFavoriteComposition,
                 onCommitModuleOrder = favoriteEditor::reorderModules,
                 showWeather = weatherEnabled,
+                weatherConfigured = weatherConfigured,
                 onWeatherClick = {
                     val selected = weatherApplication
                     val entry = (inventoryState as? LaunchableInventoryState.Content)
@@ -1593,7 +1634,25 @@ internal fun Launcher4MaxApp(
                 },
                 page = settingsPage,
                 weatherEnabled = weatherEnabled,
-                onWeatherEnabledChange = { weatherEnabled = it },
+                weatherConfigured = weatherConfigured,
+                onWeatherEnabledChange = { enabled ->
+                    when {
+                        !enabled -> weatherEnabled = false
+                        !weatherConfigured -> weatherEnabled = true
+                        hasPreciseLocationPermission() -> {
+                            weatherEnabled = true
+                            weatherLocationDenied = false
+                        }
+                        weatherLocationDenied -> Toast.makeText(
+                            androidContext,
+                            R.string.weather_location_permission_denied,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        else -> weatherLocationPermissionLauncher.launch(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                        )
+                    }
+                },
                 weatherApplicationLabel = (
                     inventoryState as? LaunchableInventoryState.Content
                     )?.entries?.firstOrNull { it.identity == weatherApplication }?.label,

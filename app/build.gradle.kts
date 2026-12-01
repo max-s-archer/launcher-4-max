@@ -29,6 +29,13 @@ android {
         "The keystore specified by storeFile in keystore.properties does not exist."
     }
 
+    val localConfiguration = Properties()
+    val localConfigurationFile = rootProject.file("local.properties")
+    if (localConfigurationFile.isFile) {
+        localConfigurationFile.inputStream().use { localConfiguration.load(it) }
+    }
+    val weatherApiKey = localConfiguration.getProperty("qweather.apiKey").orEmpty().trim()
+
     defaultConfig {
         applicationId = "com.maxarcher.launcher"
         minSdk = 31
@@ -37,6 +44,12 @@ android {
         versionName = "1.8.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "QWEATHER_API_KEY", "\"${weatherApiKey.replace("\"", "")}\"")
+        manifestPlaceholders["weatherLocationPermission"] = if (weatherApiKey.isEmpty()) {
+            ""
+        } else {
+            "android.permission.ACCESS_FINE_LOCATION"
+        }
     }
 
     signingConfigs {
