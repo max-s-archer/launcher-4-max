@@ -13,13 +13,14 @@ This document owns exact Home layout, typography, component geometry, and visual
 - The basic-information module adds no padding. Its time and date rows use `8dp` start and end margins inside the padded boundary, producing `16dp` row boundaries from safe edges. The time row adds `8dp` top margin for a final `16dp` top distance. Date text adds another `8dp` start inset and begins `24dp` from the safe start edge while its complete row target remains at `16dp`.
 - The time row is at least `64dp` high and uses `57sp/64sp` bold display text. The date row is `48dp` high and uses normal-weight shared `primaryTextFontSize`, its line height, and `primaryTextColor`.
 - Current weather places one weather icon and the current temperature in Celsius to the right
-  of the date in that row. A successful result adds no cached-weather mark. The failed state
-  replaces both with one failed-weather icon and the temperature text `-`.
-  [Home behavior](../surfaces/home.md#current-weather) decides when that state replaces the
-  previous result. An unresolved request keeps the current weather state unchanged. That row
-  does not include the QWeather attribution. Its exact icon size, gap, alignment, temperature
-  typography, failed icon, and accessibility descriptions are defined by that behavior.
-  Other state presentation is `To be decided`.
+  of the date in that row. The icon is `24dp`, vertically centered with the date text, and
+  the temperature uses the shared `titleLarge` style. A successful result adds no
+  cached-weather mark. The failed state replaces both with one failed-weather icon and the
+  temperature text `-`. [Home behavior](../surfaces/home.md#current-weather) decides when
+  that state replaces the previous result. An unresolved request keeps the current weather
+  state unchanged. That row does not include the QWeather attribution. Its exact gap,
+  failed icon, and accessibility descriptions are defined by that behavior. Other state
+  presentation is `To be decided`.
 - The favorite main list and its modules add no outer padding beyond Home content padding.
 - The shared Home edit-region background is `primaryTextColor` at `20%` opacity (`#33FFFFFF` in the current dark theme). While in edit mode, the basic-information region, when present, and each vertical favorite module use this background once at their region level. It is not a full-screen wallpaper treatment and is absent from those regions in normal mode. Main-list add-favorite entries reuse this background as specified below; child entries must not duplicate the parent's background layer.
 - A favorite whose latest reliable state is disabled keeps its ordinary measured geometry in either module type while its application icon and name use the shared `38%` unavailable opacity. Application-level remove controls and movement feedback remain at their ordinary opacity because those editing actions are still available.
