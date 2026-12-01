@@ -2,7 +2,7 @@
 
 > 语义源：英文。中文对应文档：[delivery.md](delivery.md)。
 >
-> 这是计划中的交付边界。不授权生产实现、提交、推送、tag 或发布。
+> 本交付正在进行。只授权迭代 41 的实现。不授权提交、推送、tag 或发布。
 
 ## 版本意图
 
@@ -43,14 +43,14 @@
 
 | 迭代 | 状态 | 更新日期 | 依据 |
 | --- | --- | --- | --- |
-| [迭代 41：当前天气](iteration-41-current-weather.zh-CN.md) | `Planned` | 2026-11-30 | 当前天气的行为、设置、隐私和来源边界已经接受。 |
+| [迭代 41：当前天气](iteration-41-current-weather.zh-CN.md) | `In Progress` | 2026-11-30 | 作者已授权按已接受的天气契约进行生产实现。 |
 | [迭代 42：修正与验收](iteration-42-corrections-acceptance.zh-CN.md) | `Planned` | 2026-11-30 | 作者要求用后续迭代收纳小修复、已完成修复和最终验收。 |
 
 ## 迭代证据与结果
 
 ### 迭代 41：当前天气
 
-[契约](iteration-41-current-weather.zh-CN.md)。状态：`Planned`。尚无实现证据。后续责任人：项目作者。最终作者决定：尚不适用。
+[契约](iteration-41-current-weather.zh-CN.md)。状态：`In Progress`。作者于 2026-11-30 授权实现。尚无实现证据。后续责任人：项目作者。最终作者决定：尚不适用。
 
 ### 迭代 42：修正与验收
 

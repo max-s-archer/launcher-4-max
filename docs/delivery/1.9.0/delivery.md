@@ -2,7 +2,7 @@
 
 > Semantic source: English. Chinese counterpart: [delivery.zh-CN.md](delivery.zh-CN.md).
 >
-> This is a planned delivery boundary. It does not authorize production implementation, commits, pushes, tags, or publication.
+> This delivery is in progress. It authorizes Iteration 41 implementation only. It does not authorize commits, pushes, tags, or publication.
 
 ## Version intent
 
@@ -43,14 +43,14 @@ Primary risks are location-permission handling, keeping the API Key out of publi
 
 | Iteration | Status | Updated | Basis |
 | --- | --- | --- | --- |
-| [Iteration 41: Current Weather](iteration-41-current-weather.md) | `Planned` | 2026-11-30 | The current weather behavior, settings, privacy, and attribution boundaries are accepted. |
+| [Iteration 41: Current Weather](iteration-41-current-weather.md) | `In Progress` | 2026-11-30 | The author authorized production implementation of the accepted weather contract. |
 | [Iteration 42: Corrections and Acceptance](iteration-42-corrections-acceptance.md) | `Planned` | 2026-11-30 | The author requested one later iteration for small fixes, completed fixes, and final acceptance. |
 
 ## Iteration evidence and results
 
 ### Iteration 41: Current Weather
 
-[Contract](iteration-41-current-weather.md). Status: `Planned`. No implementation evidence exists yet. Follow-up owner: project author. Final author decision: not applicable yet.
+[Contract](iteration-41-current-weather.md). Status: `In Progress`. The author authorized implementation on 2026-11-30. No implementation evidence exists yet. Follow-up owner: project author. Final author decision: not applicable yet.
 
 ### Iteration 42: Corrections and Acceptance
 
