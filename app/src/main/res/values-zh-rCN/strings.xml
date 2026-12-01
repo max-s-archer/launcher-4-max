@@ -152,6 +152,7 @@
     <string name="weather_application_not_selected">未选择</string>
     <string name="weather_application_not_selected_explanation">请先在设置中选择天气应用</string>
     <string name="weather_not_configured">天气未配置</string>
+    <string name="weather_icon_and_temperature">天气图标和摄氏温度</string>
     <string name="weather_location_permission_denied">当前天气需要精确位置权限</string>
     <string name="weather_location_permission_revoked">精确位置权限已撤销，当前天气已关闭</string>
     <string name="weather_unavailable">天气不可用</string>

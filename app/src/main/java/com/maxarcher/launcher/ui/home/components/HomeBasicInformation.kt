@@ -9,6 +9,7 @@ import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
@@ -40,6 +41,8 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
@@ -47,6 +50,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.drawscope.withTransform
 import com.maxarcher.launcher.AccessibilityLockController
 import com.maxarcher.launcher.HomeDateTimeFormatter
 import com.maxarcher.launcher.LockRequestResult
@@ -67,6 +77,9 @@ internal fun HomeBasicInformation(
     bindings: QuickActionBindings = QuickActionBindings(),
     showWeather: Boolean = false,
     weatherConfigured: Boolean = true,
+    weatherConditionText: String? = null,
+    weatherIconSvg: String? = null,
+    weatherTemperature: String? = null,
     weatherInteractive: Boolean = false,
     onWeatherClick: () -> Unit = {},
     clock: () -> ZonedDateTime = { ZonedDateTime.now() },
@@ -117,7 +130,7 @@ internal fun HomeBasicInformation(
                 Text(
                     text = HomeDateTimeFormatter.dateAndWeekday(context, now),
                     modifier = Modifier
-                        .heightIn(min = dimensionResource(id = R.dimen.home_date_height))
+                        .height(dimensionResource(id = R.dimen.home_date_height))
                         .testTag("home_date")
                         .clickable(enabled = !editMode, role = Role.Button) {
                             val calendarUri = CalendarContract.CONTENT_URI
@@ -145,6 +158,7 @@ internal fun HomeBasicInformation(
                 if (showWeather) {
                     Row(
                         modifier = Modifier
+                            .height(dimensionResource(R.dimen.home_date_height))
                             .clickable(
                                 enabled = weatherInteractive && !editMode,
                                 role = Role.Button,
@@ -153,29 +167,51 @@ internal fun HomeBasicInformation(
                             .testTag("home_weather"),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_cloud_off),
-                            contentDescription = stringResource(
-                                if (weatherConfigured) {
-                                    R.string.weather_unavailable
-                                } else {
-                                    R.string.weather_not_configured
+                        val iconDescription = when {
+                            !weatherConfigured ->
+                                stringResource(R.string.weather_not_configured)
+                            weatherTemperature != null ->
+                                stringResource(R.string.weather_icon_and_temperature)
+                            else -> stringResource(R.string.weather_unavailable)
+                        }
+                        val iconModifier = Modifier
+                            .padding(
+                                start = dimensionResource(
+                                    R.dimen.home_date_text_start_inset,
+                                ),
+                            )
+                            .size(dimensionResource(R.dimen.home_weather_icon_size))
+                            .clipToBounds()
+                        if (weatherIconSvg != null) {
+                            Canvas(
+                                modifier = iconModifier.semantics {
+                                    contentDescription = iconDescription
                                 },
-                            ),
-                            modifier = Modifier
-                                .padding(
-                                    start = dimensionResource(R.dimen.home_date_text_start_inset),
+                            ) {
+                                drawQweatherIcon(
+                                    svg = weatherIconSvg,
+                                    color = Color.White,
                                 )
-                                .size(dimensionResource(R.dimen.home_weather_icon_size)),
-                            tint = MaterialTheme.colorScheme.onBackground,
-                        )
+                            }
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_cloud_off),
+                                contentDescription = iconDescription,
+                                modifier = iconModifier,
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
                         Text(
-                            text = stringResource(R.string.weather_temperature_unavailable),
+                            text = weatherTemperature
+                                ?: stringResource(R.string.weather_temperature_unavailable),
                             modifier = Modifier.padding(
                                 start = dimensionResource(R.dimen.home_date_text_start_inset),
                             ),
                             color = MaterialTheme.colorScheme.onBackground,
-                            style = MaterialTheme.typography.titleLarge,
+                            fontSize = dimensionResource(R.dimen.home_date_text_size).value.sp,
+                            fontWeight = FontWeight.Normal,
+                            lineHeight = dimensionResource(R.dimen.home_date_line_height).value.sp,
+                            style = LocalTextStyle.current.copy(shadow = foregroundShadow),
                         )
                     }
                 }
@@ -242,6 +278,27 @@ private fun performBoundAction(
                     Toast.LENGTH_SHORT,
                 ).show()
             }
+        }
+    }
+}
+
+private fun DrawScope.drawQweatherIcon(svg: String, color: Color) {
+    val viewBox = Regex("""viewBox="([\d.\s-]+)"""").find(svg)?.groupValues?.get(1)
+        ?.split(Regex("\\s+"))
+        ?.mapNotNull(String::toFloatOrNull)
+        ?: return
+    if (viewBox.size != 4 || viewBox[2] <= 0f || viewBox[3] <= 0f) return
+    val pathData = Regex("""\bd="([^"]+)"""").find(svg)?.groupValues?.get(1) ?: return
+    val path = PathParser().parsePathString(pathData).toPath()
+    clipRect {
+        withTransform({
+            scale(
+                scaleX = size.width / viewBox[2],
+                scaleY = size.height / viewBox[3],
+                pivot = Offset.Zero,
+            )
+        }) {
+            drawPath(path = path, color = color)
         }
     }
 }

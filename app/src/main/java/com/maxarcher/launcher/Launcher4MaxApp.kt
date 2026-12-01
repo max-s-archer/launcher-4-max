@@ -31,6 +31,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -292,12 +294,23 @@ internal fun Launcher4MaxApp(
     var weatherApplication by remember { mutableStateOf<LaunchableIdentity?>(null) }
     var weatherApplicationSelectionOpen by remember { mutableStateOf(false) }
     var weatherLocationDenied by remember { mutableStateOf(false) }
+    var currentWeather by remember { mutableStateOf<CurrentWeather?>(null) }
+    val weatherRequest = remember(androidContext) { CurrentWeatherRequest(androidContext) }
+    fun requestCurrentWeather() {
+        scope.launch {
+            val weather = withContext(Dispatchers.IO) {
+                weatherRequest.requestCurrent()
+            }
+            if (weatherEnabled) currentWeather = weather
+        }
+    }
     val weatherLocationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
             weatherEnabled = true
             weatherLocationDenied = false
+            requestCurrentWeather()
         } else {
             weatherEnabled = false
             weatherLocationDenied = true
@@ -1323,6 +1336,9 @@ internal fun Launcher4MaxApp(
                 onCommitModuleOrder = favoriteEditor::reorderModules,
                 showWeather = weatherEnabled,
                 weatherConfigured = weatherConfigured,
+                weatherConditionText = currentWeather?.conditionText,
+                weatherIconSvg = currentWeather?.iconSvg,
+                weatherTemperature = currentWeather?.temperatureText,
                 onWeatherClick = {
                     val selected = weatherApplication
                     val entry = (inventoryState as? LaunchableInventoryState.Content)
@@ -1635,13 +1651,21 @@ internal fun Launcher4MaxApp(
                 page = settingsPage,
                 weatherEnabled = weatherEnabled,
                 weatherConfigured = weatherConfigured,
+                weatherConditionText = currentWeather?.conditionText,
+                weatherIconSvg = currentWeather?.iconSvg,
+                weatherTemperature = currentWeather?.temperatureText,
+                weatherAttributions = currentWeather?.attributions.orEmpty(),
                 onWeatherEnabledChange = { enabled ->
                     when {
-                        !enabled -> weatherEnabled = false
+                        !enabled -> {
+                            weatherEnabled = false
+                            currentWeather = null
+                        }
                         !weatherConfigured -> weatherEnabled = true
                         hasPreciseLocationPermission() -> {
                             weatherEnabled = true
                             weatherLocationDenied = false
+                            requestCurrentWeather()
                         }
                         weatherLocationDenied -> Toast.makeText(
                             androidContext,

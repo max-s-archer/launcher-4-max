@@ -35,6 +35,7 @@ android {
         localConfigurationFile.inputStream().use { localConfiguration.load(it) }
     }
     val weatherApiKey = localConfiguration.getProperty("qweather.apiKey").orEmpty().trim()
+    val weatherApiHost = localConfiguration.getProperty("qweather.apiHost").orEmpty().trim()
 
     defaultConfig {
         applicationId = "com.maxarcher.launcher"
@@ -45,6 +46,7 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "QWEATHER_API_KEY", "\"${weatherApiKey.replace("\"", "")}\"")
+        buildConfigField("String", "QWEATHER_API_HOST", "\"${weatherApiHost.replace("\"", "")}\"")
         manifestPlaceholders["weatherLocationPermission"] = if (weatherApiKey.isEmpty()) {
             ""
         } else {

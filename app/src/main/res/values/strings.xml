@@ -157,6 +157,7 @@
         Select a weather application in Settings
     </string>
     <string name="weather_not_configured">Weather not configured</string>
+    <string name="weather_icon_and_temperature">Weather icon and Celsius temperature</string>
     <string name="weather_location_permission_denied">
         Precise location is required for current weather
     </string>

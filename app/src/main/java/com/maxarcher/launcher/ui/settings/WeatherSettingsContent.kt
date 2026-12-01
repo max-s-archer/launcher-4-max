@@ -38,6 +38,10 @@ import com.maxarcher.launcher.EmptyAccessibilityLockController
 internal fun WeatherSettingsContent(
     enabled: Boolean,
     weatherConfigured: Boolean,
+    weatherConditionText: String?,
+    weatherIconSvg: String?,
+    weatherTemperature: String?,
+    weatherAttributions: List<String>,
     onEnabledChange: (Boolean) -> Unit,
     applicationLabel: String?,
     onSelectApplication: () -> Unit,
@@ -114,6 +118,9 @@ internal fun WeatherSettingsContent(
                     onRequestEditMode = {},
                     showWeather = enabled,
                     weatherConfigured = weatherConfigured,
+                    weatherConditionText = weatherConditionText,
+                    weatherIconSvg = weatherIconSvg,
+                    weatherTemperature = weatherTemperature,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("weather_preview"),
@@ -121,7 +128,13 @@ internal fun WeatherSettingsContent(
             }
         }
         Text(
-            text = stringResource(R.string.weather_provider),
+            text = buildString {
+                append(stringResource(R.string.weather_provider))
+                weatherAttributions.forEach { attribution ->
+                    append('\n')
+                    append(attribution)
+                }
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = dimensionResource(R.dimen.style_settings_panel_row_inset))
