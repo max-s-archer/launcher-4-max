@@ -25,6 +25,18 @@ internal data class WeatherSettings(
     val application: LaunchableIdentity? = null,
 )
 
+/**
+ * Session-scoped weather state that must survive Activity recreation but must reset when
+ * the process dies. It is not persisted and contains no location or credentials.
+ */
+internal class WeatherRuntimeState {
+    /** When the last failed round finished. Returning within 30 minutes does not retry. */
+    var failureRoundAtMillis: Long = 0L
+
+    /** Whether the last attempt found the system location service or a fix unavailable. */
+    var locationUnavailable: Boolean = false
+}
+
 internal sealed interface WeatherSettingsReadState {
     data object Loading : WeatherSettingsReadState
 

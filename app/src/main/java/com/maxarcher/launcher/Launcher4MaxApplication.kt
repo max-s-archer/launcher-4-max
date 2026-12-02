@@ -30,6 +30,7 @@ internal class AppGraph(context: Context) {
         IconShapeSettingsStore(context = context)
     val weatherSettingsStore: WeatherSettingsStore =
         WeatherSettingsStore(context = context)
+    val weatherRuntimeState: WeatherRuntimeState = WeatherRuntimeState()
     val inventoryLoader: AndroidLaunchableInventoryLoader =
         AndroidLaunchableInventoryLoader(
             context = context,

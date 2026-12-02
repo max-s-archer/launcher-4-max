@@ -1,7 +1,12 @@
 package com.maxarcher.launcher
 
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -141,6 +146,7 @@ internal fun Launcher4MaxApp(systemHomeEvents: MutableSharedFlow<Unit>? = null) 
         quickActionBindingsStore = graph.quickActionBindingsStore,
         iconShapeSettingsStore = graph.iconShapeSettingsStore,
         weatherSettingsStore = graph.weatherSettingsStore,
+        weatherRuntimeState = graph.weatherRuntimeState,
         defaultLauncherPromptStore = graph.defaultLauncherPromptStore,
         informationLauncher = graph.informationLauncher,
         uninstallLauncher = graph.uninstallLauncher,
@@ -162,6 +168,7 @@ internal fun Launcher4MaxApp(
     quickActionBindingsStore: QuickActionBindingsStore? = null,
     iconShapeSettingsStore: IconShapeSettingsStore? = null,
     weatherSettingsStore: WeatherSettingsStore? = null,
+    weatherRuntimeState: WeatherRuntimeState? = null,
     defaultLauncherPromptStore: DefaultLauncherPromptStore? = null,
     onDrawerDisplaySettingsSaveFailure: (() -> Unit)? = null,
     informationLauncher: ApplicationInformationLauncher = ApplicationInformationLauncher { false },
@@ -239,6 +246,7 @@ internal fun Launcher4MaxApp(
     ) {
         WeatherSettingsStore(context = androidContext)
     }
+    val weatherRuntime = weatherRuntimeState ?: remember { WeatherRuntimeState() }
     var iconShapeSaveInFlight by remember { mutableStateOf(false) }
     var iconShapeSaveFailureToken by remember { mutableIntStateOf(0) }
     val effectiveDefaultLauncherPromptStore = defaultLauncherPromptStore ?: remember(
@@ -307,28 +315,37 @@ internal fun Launcher4MaxApp(
     var weatherLocationDenied by remember { mutableStateOf(false) }
     var currentWeather by remember { mutableStateOf<CurrentWeather?>(null) }
     var weatherRefreshedAtMillis by remember { mutableLongStateOf(0L) }
-    var weatherFailureRoundAtMillis by remember { mutableLongStateOf(0L) }
     var weatherRequestInFlight by remember { mutableStateOf(false) }
     var weatherSettingsLoadRetried by remember { mutableStateOf(false) }
     val weatherCache = remember(androidContext) { CurrentWeatherCache(androidContext) }
     val weatherRequest = remember(androidContext) { CurrentWeatherRequest(androidContext) }
     fun requestCurrentWeather(force: Boolean = false) {
         if (!weatherEnabled || !weatherConfigured || weatherRequestInFlight) return
+        // Location availability is checked before the 30-minute gates so turning the system
+        // location service off always shows the failed state on the next foreground return.
+        if (!weatherRequest.isLocationEnabled() || !weatherRequest.hasCurrentLocation()) {
+            val wasUnavailable = weatherRuntime.locationUnavailable
+            currentWeather = null
+            weatherRuntime.locationUnavailable = true
+            if (!wasUnavailable || force) {
+                Toast.makeText(
+                    androidContext,
+                    R.string.weather_location_unavailable,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            return
+        }
+        val locationRecovered = weatherRuntime.locationUnavailable
+        weatherRuntime.locationUnavailable = false
         val now = System.currentTimeMillis()
         val fresh = weatherRefreshedAtMillis > 0L &&
             now - weatherRefreshedAtMillis <= WEATHER_REFRESH_INTERVAL_MILLIS
-        val failedRoundActive = weatherFailureRoundAtMillis > 0L &&
-            now - weatherFailureRoundAtMillis <= WEATHER_REFRESH_INTERVAL_MILLIS
-        if (!force && (fresh || failedRoundActive)) return
-        if (!weatherRequest.isLocationEnabled() || !weatherRequest.hasCurrentLocation()) {
-            currentWeather = null
-            Toast.makeText(
-                androidContext,
-                R.string.weather_location_unavailable,
-                Toast.LENGTH_SHORT,
-            ).show()
-            return
-        }
+        val failureRoundAtMillis = weatherRuntime.failureRoundAtMillis
+        val failedRoundActive = failureRoundAtMillis > 0L &&
+            now - failureRoundAtMillis <= WEATHER_REFRESH_INTERVAL_MILLIS
+        // A recovered location starts one request immediately, like turning the switch on.
+        if (!force && !locationRecovered && (fresh || failedRoundActive)) return
         weatherRequestInFlight = true
         scope.launch {
             val weather = withContext(Dispatchers.IO) {
@@ -344,12 +361,12 @@ internal fun Launcher4MaxApp(
             if (!weatherEnabled) return@launch
             if (weather == null) {
                 currentWeather = null
-                weatherFailureRoundAtMillis = System.currentTimeMillis()
+                weatherRuntime.failureRoundAtMillis = System.currentTimeMillis()
             } else {
                 val refreshedAt = System.currentTimeMillis()
                 currentWeather = weather
                 weatherRefreshedAtMillis = refreshedAt
-                weatherFailureRoundAtMillis = 0L
+                weatherRuntime.failureRoundAtMillis = 0L
                 withContext(Dispatchers.IO) {
                     weatherCache.write(
                         CachedCurrentWeather(weather, refreshedAt),
@@ -372,6 +389,32 @@ internal fun Launcher4MaxApp(
                 ).show()
             }
         }
+    }
+    // React to the system location service changing while Home stays in the foreground.
+    DisposableEffect(androidContext, lifecycleOwner) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (!weatherEnabled || !weatherConfigured) return
+                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    requestCurrentWeather()
+                } else if (!weatherRequest.isLocationEnabled()) {
+                    // Record an unavailable location without a background request; the next
+                    // foreground pass shows the failed state and refreshes once it returns.
+                    currentWeather = null
+                    weatherRuntime.locationUnavailable = true
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            androidContext,
+            receiver,
+            IntentFilter().apply {
+                addAction(LocationManager.PROVIDERS_CHANGED_ACTION)
+                addAction(LocationManager.MODE_CHANGED_ACTION)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose { androidContext.unregisterReceiver(receiver) }
     }
     // Read the cached result and the saved settings in one sequence so a restored switch that
     // is still inside the refresh interval does not start a redundant request.
@@ -1073,6 +1116,8 @@ internal fun Launcher4MaxApp(
                             !hasPreciseLocationPermission()
                         ) {
                             weatherEnabled = false
+                            currentWeather = null
+                            weatherRuntime.locationUnavailable = false
                             persistWeatherSettings()
                             Toast.makeText(
                                 androidContext,
@@ -1780,7 +1825,9 @@ internal fun Launcher4MaxApp(
                     when {
                         !enabled -> {
                             weatherEnabled = false
-                            currentWeather = null
+                            // Keep the last successful result so turning the switch on shows
+                            // it before the new request completes.
+                            weatherRuntime.locationUnavailable = false
                             persistWeatherSettings()
                         }
                         !weatherConfigured -> {
