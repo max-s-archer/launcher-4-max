@@ -43,14 +43,14 @@ Primary risks are location-permission handling, keeping the API Key out of publi
 
 | Iteration | Status | Updated | Basis |
 | --- | --- | --- | --- |
-| [Iteration 41: Current Weather](iteration-41-current-weather.md) | `In Progress` | 2026-11-30 | The author authorized production implementation of the accepted weather contract. |
+| [Iteration 41: Current Weather](iteration-41-current-weather.md) | `Completed` | 2026-12-01 | The author accepted the six-slice weather result on the primary device. |
 | [Iteration 42: Corrections and Acceptance](iteration-42-corrections-acceptance.md) | `Planned` | 2026-11-30 | The author requested one later iteration for small fixes, completed fixes, and final acceptance. |
 
 ## Iteration evidence and results
 
 ### Iteration 41: Current Weather
 
-[Contract](iteration-41-current-weather.md). Status: `In Progress`. The author authorized implementation on 2026-11-30. No implementation evidence exists yet. Follow-up owner: project author. Final author decision: not applicable yet.
+[Contract](iteration-41-current-weather.md). Status: `Completed`. The author authorized implementation on 2026-11-30. Slices 1-6 deliver the Weather settings page, weather application selection, the local Key and precise-location boundary, one current-weather request, the cache with 30-minute refresh and three retries, and the persisted switch, application, and backup section. A static review on 2026-12-01 moved the location check ahead of the 30-minute gates and kept the failed-round timestamp across Activity recreation. The author accepted the compiled result and the device behavior on 2026-12-01. Follow-up owner: project author. Final author decision: accepted.
 
 ### Iteration 42: Corrections and Acceptance
 
@@ -70,7 +70,7 @@ This planning record allocates no `versionName`, `versionCode`, tag, or GitHub R
 
 ## Known limitations and legacy issues
 
-- Exact weather visual measurements remain `To be decided`.
+- The final weather row-height tuning remains for Iteration 42 validation; the accepted values are recorded in the presentation contract.
 - Broader device coverage remains unknown until performed.
 
 ## Completion criteria
