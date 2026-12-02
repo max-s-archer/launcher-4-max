@@ -121,9 +121,10 @@ This document owns exact Settings typography and row geometry. [Settings behavio
   window inset itself is not scaled. While the switch is off, the scaled region shows no weather.
   While the switch is on, it copies the current Home weather state, including a successful
   result or the failed icon and `-`. It uses no separate sample weather. The window shows no
-  QWeather attribution. The unscaled weather icon is `24dp` and vertically centered with
-  the date text. The unscaled temperature uses the shared `titleLarge` style. Their exact
-  gap remains `To be decided`.
+  QWeather attribution. The unscaled weather icon is `24dp`, sits `8dp` before the
+  temperature, and is vertically centered with the date text. The unscaled temperature uses
+  the same normal-weight `primaryTextFontSize` and line height as the date text and presents
+  the returned unit rather than a separately appended degree mark.
 - The bottom information region shows the fixed provider label and the complete attribution
   content owned by [Settings behavior](../surfaces/settings.md). English uses `QWeather`;
   Chinese uses `和风天气`. The region remains visible while the master switch is off.
