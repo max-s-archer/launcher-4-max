@@ -25,6 +25,7 @@ class SettingsBackupRestoreCoordinatorTest {
             settings = settings,
             bindings = bindings,
             iconShape = iconShape,
+            weather = FakeWeatherAccess(),
         )
         val backup = SettingsBackupState(
             aggregate = aggregateWithIdentity(serial = 2),
@@ -55,6 +56,7 @@ class SettingsBackupRestoreCoordinatorTest {
             settings = settings,
             bindings = FakeBindingsAccess(),
             iconShape = FakeIconShapeAccess(),
+            weather = FakeWeatherAccess(),
         )
         val backup = SettingsBackupState(
             aggregate = aggregateWithIdentity(serial = 2),
@@ -83,6 +85,7 @@ class SettingsBackupRestoreCoordinatorTest {
             settings = settings,
             bindings = FakeBindingsAccess(),
             iconShape = FakeIconShapeAccess(),
+            weather = FakeWeatherAccess(),
         )
         val backup = SettingsBackupState(
             aggregate = aggregateWithIdentity(serial = 2),
@@ -105,6 +108,7 @@ class SettingsBackupRestoreCoordinatorTest {
             settings = settings,
             bindings = FakeBindingsAccess(),
             iconShape = FakeIconShapeAccess(),
+            weather = FakeWeatherAccess(),
         )
         val backup = SettingsBackupState(
             aggregate = aggregateWithIdentity(serial = 2),
@@ -125,7 +129,9 @@ class SettingsBackupRestoreCoordinatorTest {
         val settings = FakeSettingsAccess()
         val bindings = FakeBindingsAccess()
         val shape = FakeIconShapeAccess().apply { restoreFails = true }
-        val coordinator = SettingsBackupRestoreCoordinator(favorites, settings, bindings, shape)
+        val coordinator = SettingsBackupRestoreCoordinator(
+            favorites, settings, bindings, shape, FakeWeatherAccess(),
+        )
         val backup = changedBackup()
 
         assertFalse(coordinator.restore(backup))
@@ -149,7 +155,7 @@ class SettingsBackupRestoreCoordinatorTest {
                 val bindings = FakeBindingsAccess()
                 val shape = FakeIconShapeAccess().apply { failureAfterWrite = failure }
                 val coordinator = SettingsBackupRestoreCoordinator(
-                    favorites, settings, bindings, shape,
+                    favorites, settings, bindings, shape, FakeWeatherAccess(),
                 )
                 var cancelled = false
                 try {
@@ -171,7 +177,9 @@ class SettingsBackupRestoreCoordinatorTest {
         val settings = FakeSettingsAccess()
         val bindings = FakeBindingsAccess()
         val shape = FakeIconShapeAccess(initial = null)
-        val coordinator = SettingsBackupRestoreCoordinator(favorites, settings, bindings, shape)
+        val coordinator = SettingsBackupRestoreCoordinator(
+            favorites, settings, bindings, shape, FakeWeatherAccess(),
+        )
 
         assertFalse(coordinator.restore(changedBackup()))
         assertTrue(favorites.restoreCalls.isEmpty())
@@ -186,7 +194,7 @@ class SettingsBackupRestoreCoordinatorTest {
         val bindings = FakeBindingsAccess().apply { restoreFails = true }
         val shape = FakeIconShapeAccess()
         val coordinator = SettingsBackupRestoreCoordinator(
-            favorites, FakeSettingsAccess(), bindings, shape,
+            favorites, FakeSettingsAccess(), bindings, shape, FakeWeatherAccess(),
         )
 
         assertFalse(coordinator.restore(changedBackup()))
@@ -200,7 +208,9 @@ class SettingsBackupRestoreCoordinatorTest {
         val settings = FakeSettingsAccess()
         val bindings = FakeBindingsAccess().apply { compensationThrows = true }
         val shape = FakeIconShapeAccess().apply { restoreFails = true }
-        val coordinator = SettingsBackupRestoreCoordinator(favorites, settings, bindings, shape)
+        val coordinator = SettingsBackupRestoreCoordinator(
+            favorites, settings, bindings, shape, FakeWeatherAccess(),
+        )
 
         assertFalse(coordinator.restore(changedBackup()))
         assertEquals(previous, favorites.aggregate)
@@ -213,7 +223,7 @@ class SettingsBackupRestoreCoordinatorTest {
         val shape = FakeIconShapeAccess()
         val coordinator = SettingsBackupRestoreCoordinator(
             FakeFavoritesAccess(OrderedFavoriteAggregate()),
-            FakeSettingsAccess(), FakeBindingsAccess(), shape,
+            FakeSettingsAccess(), FakeBindingsAccess(), shape, FakeWeatherAccess(),
         )
         val backup = SettingsBackupState(OrderedFavoriteAggregate(), DrawerDisplaySettings())
         assertTrue(coordinator.restore(backup))
@@ -239,6 +249,8 @@ class SettingsBackupRestoreCoordinatorTest {
                 context,
                 FakeFavoritesAccess(OrderedFavoriteAggregate()),
                 FakeSettingsAccess(), FakeBindingsAccess(), store,
+                weather = FakeWeatherAccess(),
+                hasPreciseLocationPermission = { true },
                 homeSafeWidthDp = { 360f },
             )
             val uri = Uri.fromFile(backupFile)
@@ -260,11 +272,59 @@ class SettingsBackupRestoreCoordinatorTest {
         }
     }
 
+    @Test
+    fun weatherStageRestoresSavedSwitchAndApplication() = runBlocking {
+        val weather = FakeWeatherAccess()
+        val coordinator = SettingsBackupRestoreCoordinator(
+            FakeFavoritesAccess(OrderedFavoriteAggregate()),
+            FakeSettingsAccess(), FakeBindingsAccess(), FakeIconShapeAccess(), weather,
+        )
+        val selected = LaunchableIdentity(4, ComponentName("com.example", "Weather"))
+        val backup = SettingsBackupState(
+            aggregate = OrderedFavoriteAggregate(),
+            settings = DrawerDisplaySettings(),
+            weather = WeatherSettings(enabled = true, application = selected),
+        )
+
+        assertTrue(coordinator.restore(backup))
+        assertEquals(backup.weather, weather.settings)
+        assertEquals(listOf(backup.weather), weather.restoreCalls)
+    }
+
+    @Test
+    fun restoringWeatherOnWithoutPermissionKeepsSwitchOffAndApplication() = runBlocking {
+        val weather = FakeWeatherAccess()
+        val selected = LaunchableIdentity(6, ComponentName("com.example", "Weather"))
+        val controller = SettingsBackupController(
+            ApplicationProvider.getApplicationContext<android.content.Context>(),
+            FakeFavoritesAccess(OrderedFavoriteAggregate()),
+            FakeSettingsAccess(), FakeBindingsAccess(), FakeIconShapeAccess(),
+            weather = weather,
+            hasPreciseLocationPermission = { false },
+            homeSafeWidthDp = { 360f },
+        )
+        val backup = SettingsBackupState(
+            aggregate = OrderedFavoriteAggregate(),
+            settings = DrawerDisplaySettings(),
+            weather = WeatherSettings(enabled = true, application = selected),
+        )
+
+        assertTrue(controller.restore(backup))
+        assertEquals(
+            WeatherSettings(enabled = false, application = selected),
+            weather.settings,
+        )
+    }
+
     private fun changedBackup() = SettingsBackupState(
         aggregate = aggregateWithIdentity(serial = 2),
         settings = DrawerDisplaySettings(backgroundOpacity = 100),
         bindings = QuickActionBindings(doubleTap = QuickAction.ScreenLock),
         iconShape = IconShapeSettings(IconShapeClipMode.Freeform, 73),
+        weather = WeatherSettings(
+            enabled = true,
+            application = LaunchableIdentity(5, ComponentName("com.example", "Weather")),
+        ),
     )
 
     private fun aggregateWithIdentity(serial: Long) = OrderedFavoriteAggregate(
@@ -336,6 +396,21 @@ class SettingsBackupRestoreCoordinatorTest {
                 failureAfterWrite = null
                 throw failure
             }
+            return true
+        }
+    }
+
+    private class FakeWeatherAccess(
+        initial: WeatherSettings? = WeatherSettings(),
+    ) : BackupWeatherAccess {
+        var settings = initial
+        val restoreCalls = mutableListOf<WeatherSettings>()
+
+        override fun currentWeatherSettings(): WeatherSettings? = settings
+
+        override suspend fun restoreWeatherSettings(settings: WeatherSettings): Boolean {
+            restoreCalls.add(settings)
+            this.settings = settings
             return true
         }
     }

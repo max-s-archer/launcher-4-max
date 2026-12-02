@@ -140,6 +140,7 @@ internal fun Launcher4MaxApp(systemHomeEvents: MutableSharedFlow<Unit>? = null) 
         drawerDisplaySettingsStore = graph.drawerDisplaySettingsStore,
         quickActionBindingsStore = graph.quickActionBindingsStore,
         iconShapeSettingsStore = graph.iconShapeSettingsStore,
+        weatherSettingsStore = graph.weatherSettingsStore,
         defaultLauncherPromptStore = graph.defaultLauncherPromptStore,
         informationLauncher = graph.informationLauncher,
         uninstallLauncher = graph.uninstallLauncher,
@@ -160,6 +161,7 @@ internal fun Launcher4MaxApp(
     drawerDisplaySettingsStore: DrawerDisplaySettingsStore? = null,
     quickActionBindingsStore: QuickActionBindingsStore? = null,
     iconShapeSettingsStore: IconShapeSettingsStore? = null,
+    weatherSettingsStore: WeatherSettingsStore? = null,
     defaultLauncherPromptStore: DefaultLauncherPromptStore? = null,
     onDrawerDisplaySettingsSaveFailure: (() -> Unit)? = null,
     informationLauncher: ApplicationInformationLauncher = ApplicationInformationLauncher { false },
@@ -232,6 +234,11 @@ internal fun Launcher4MaxApp(
         (iconShapeSettingsState as? IconShapeSettingsReadState.Readable)
             ?.settings
             ?: IconShapeSettings()
+    val effectiveWeatherSettingsStore = weatherSettingsStore ?: remember(
+        androidContext,
+    ) {
+        WeatherSettingsStore(context = androidContext)
+    }
     var iconShapeSaveInFlight by remember { mutableStateOf(false) }
     var iconShapeSaveFailureToken by remember { mutableIntStateOf(0) }
     val effectiveDefaultLauncherPromptStore = defaultLauncherPromptStore ?: remember(
@@ -254,6 +261,7 @@ internal fun Launcher4MaxApp(
         effectiveDrawerDisplaySettingsStore,
         effectiveQuickActionBindingsStore,
         effectiveIconShapeSettingsStore,
+        effectiveWeatherSettingsStore,
     ) {
         val favoritesAccess = effectiveFavoriteStore as? BackupFavoritesAccess
         val settingsAccess = effectiveDrawerDisplaySettingsStore as? BackupSettingsAccess
@@ -267,6 +275,8 @@ internal fun Launcher4MaxApp(
                 settings = settingsAccess,
                 bindings = bindingsAccess,
                 iconShape = effectiveIconShapeSettingsStore,
+                weather = effectiveWeatherSettingsStore,
+                hasPreciseLocationPermission = { hasPreciseLocationPermission() },
                 homeSafeWidthDp = { homeSafeWidthDp.takeIf { width -> width > 0f } },
             )
         }
@@ -299,15 +309,9 @@ internal fun Launcher4MaxApp(
     var weatherRefreshedAtMillis by remember { mutableLongStateOf(0L) }
     var weatherFailureRoundAtMillis by remember { mutableLongStateOf(0L) }
     var weatherRequestInFlight by remember { mutableStateOf(false) }
+    var weatherSettingsLoadRetried by remember { mutableStateOf(false) }
     val weatherCache = remember(androidContext) { CurrentWeatherCache(androidContext) }
     val weatherRequest = remember(androidContext) { CurrentWeatherRequest(androidContext) }
-    LaunchedEffect(weatherCache) {
-        val cached = withContext(Dispatchers.IO) { weatherCache.read() }
-        if (cached != null && currentWeather == null) {
-            currentWeather = cached.weather
-            weatherRefreshedAtMillis = cached.refreshedAtMillis
-        }
-    }
     fun requestCurrentWeather(force: Boolean = false) {
         if (!weatherEnabled || !weatherConfigured || weatherRequestInFlight) return
         val now = System.currentTimeMillis()
@@ -354,16 +358,80 @@ internal fun Launcher4MaxApp(
             }
         }
     }
+    fun persistWeatherSettings() {
+        val settings = WeatherSettings(
+            enabled = weatherEnabled,
+            application = weatherApplication,
+        )
+        scope.launch {
+            if (!effectiveWeatherSettingsStore.replace(settings)) {
+                Toast.makeText(
+                    androidContext,
+                    R.string.weather_settings_save_failure,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
+    }
+    // Read the cached result and the saved settings in one sequence so a restored switch that
+    // is still inside the refresh interval does not start a redundant request.
+    LaunchedEffect(weatherCache, effectiveWeatherSettingsStore) {
+        val cached = withContext(Dispatchers.IO) { weatherCache.read() }
+        if (cached != null && currentWeather == null) {
+            currentWeather = cached.weather
+            weatherRefreshedAtMillis = cached.refreshedAtMillis
+        }
+        if (
+            effectiveWeatherSettingsStore.state.value is
+            WeatherSettingsReadState.Loading
+        ) {
+            effectiveWeatherSettingsStore.load()
+        }
+        // The store is the durable source. Applying its readable state also covers a backup
+        // restore, which writes the store without the Settings screen reflecting it locally.
+        effectiveWeatherSettingsStore.state.collect { state ->
+            // A failed read is retried once; a second failure keeps the switch off instead of
+            // blocking backup export and restore for the whole session.
+            if (state is WeatherSettingsReadState.ReadFailure) {
+                if (!weatherSettingsLoadRetried) {
+                    weatherSettingsLoadRetried = true
+                    effectiveWeatherSettingsStore.load()
+                }
+                return@collect
+            }
+            if (state !is WeatherSettingsReadState.Readable) return@collect
+            val settings = state.settings
+            // A persisted switch that is on without precise location permission follows the
+            // revocation result: it turns off instead of showing weather.
+            val lacksPermission = settings.enabled && weatherConfigured &&
+                !hasPreciseLocationPermission()
+            val applied = if (lacksPermission) settings.copy(enabled = false) else settings
+            val enabling = applied.enabled && !weatherEnabled
+            weatherEnabled = applied.enabled
+            weatherApplication = applied.application
+            if (lacksPermission) {
+                persistWeatherSettings()
+                Toast.makeText(
+                    androidContext,
+                    R.string.weather_location_permission_revoked,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            if (enabling) requestCurrentWeather()
+        }
+    }
     val weatherLocationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         if (granted) {
             weatherEnabled = true
             weatherLocationDenied = false
-            requestCurrentWeather()
+            persistWeatherSettings()
+            requestCurrentWeather(force = true)
         } else {
             weatherEnabled = false
             weatherLocationDenied = true
+            persistWeatherSettings()
             Toast.makeText(
                 androidContext,
                 R.string.weather_location_permission_denied,
@@ -1005,6 +1073,7 @@ internal fun Launcher4MaxApp(
                             !hasPreciseLocationPermission()
                         ) {
                             weatherEnabled = false
+                            persistWeatherSettings()
                             Toast.makeText(
                                 androidContext,
                                 R.string.weather_location_permission_revoked,
@@ -1712,11 +1781,16 @@ internal fun Launcher4MaxApp(
                         !enabled -> {
                             weatherEnabled = false
                             currentWeather = null
+                            persistWeatherSettings()
                         }
-                        !weatherConfigured -> weatherEnabled = true
+                        !weatherConfigured -> {
+                            weatherEnabled = true
+                            persistWeatherSettings()
+                        }
                         hasPreciseLocationPermission() -> {
                             weatherEnabled = true
                             weatherLocationDenied = false
+                            persistWeatherSettings()
                             requestCurrentWeather(force = true)
                         }
                         weatherLocationDenied -> Toast.makeText(
@@ -1743,6 +1817,7 @@ internal fun Launcher4MaxApp(
                 onSelectWeatherApplication = { entry ->
                     weatherApplication = entry.identity
                     weatherApplicationSelectionOpen = false
+                    persistWeatherSettings()
                 },
                 onRetryWeatherInventory = {
                     scope.launch { inventoryCoordinator.load(showLoading = false) }

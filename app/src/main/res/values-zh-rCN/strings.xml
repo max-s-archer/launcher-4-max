@@ -156,6 +156,7 @@
     <string name="weather_location_permission_denied">当前天气需要精确位置权限</string>
     <string name="weather_location_permission_revoked">精确位置权限已撤销，当前天气已关闭</string>
     <string name="weather_location_unavailable">当前位置不可用</string>
+    <string name="weather_settings_save_failure">天气设置未能保存</string>
     <string name="weather_unavailable">天气不可用</string>
     <string name="weather_temperature_unavailable">-</string>
     <string name="home_bottom_app_bar">主页底部常驻应用栏</string>

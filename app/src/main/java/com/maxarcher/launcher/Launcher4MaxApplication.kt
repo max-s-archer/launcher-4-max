@@ -28,6 +28,8 @@ internal class AppGraph(context: Context) {
         QuickActionBindingsStore(context = context)
     val iconShapeSettingsStore: IconShapeSettingsStore =
         IconShapeSettingsStore(context = context)
+    val weatherSettingsStore: WeatherSettingsStore =
+        WeatherSettingsStore(context = context)
     val inventoryLoader: AndroidLaunchableInventoryLoader =
         AndroidLaunchableInventoryLoader(
             context = context,
@@ -60,6 +62,7 @@ internal class AppGraph(context: Context) {
         drawerDisplaySettingsStore.loadBlocking()
         quickActionBindingsStore.loadBlocking()
         iconShapeSettingsStore.loadBlocking()
+        weatherSettingsStore.loadBlocking()
         defaultLauncherPromptStore.loadBlocking()
     }
 }

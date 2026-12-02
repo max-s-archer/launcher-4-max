@@ -44,6 +44,7 @@ internal data class SettingsBackupState(
     val settings: DrawerDisplaySettings,
     val bindings: QuickActionBindings = QuickActionBindings(),
     val iconShape: IconShapeSettings = IconShapeSettings(),
+    val weather: WeatherSettings = WeatherSettings(),
 )
 
 /**
@@ -72,13 +73,14 @@ private const val BACKUP_TIMESTAMP_PATTERN = "yyyyMMddHHmm"
  * present section restores that field's default value.
  */
 internal object SettingsBackupJson {
-    const val BACKUP_SCHEMA_VERSION = 8
+    const val BACKUP_SCHEMA_VERSION = 9
 
     fun serialize(
         aggregate: OrderedFavoriteAggregate,
         settings: DrawerDisplaySettings,
         bindings: QuickActionBindings = QuickActionBindings(),
         iconShape: IconShapeSettings = IconShapeSettings(),
+        weather: WeatherSettings = WeatherSettings(),
     ): String {
         val favorites = JSONObject().put(
             "modules",
@@ -134,6 +136,23 @@ internal object SettingsBackupJson {
                     .put("mode", iconShape.mode.storageValue)
                     .put("freeformClip", iconShape.freeformClip),
             )
+            .put(
+                "weather",
+                JSONObject().apply {
+                    put("enabled", weather.enabled)
+                    weather.application?.let { application ->
+                        put(
+                            "application",
+                            JSONObject()
+                                .put("serial", application.profileSerialNumber)
+                                .put(
+                                    "component",
+                                    application.componentName.flattenToString(),
+                                ),
+                        )
+                    }
+                },
+            )
             .toString(2)
     }
 
@@ -144,15 +163,17 @@ internal object SettingsBackupJson {
             (root.has("favorites") && root.optJSONObject("favorites") == null) ||
             (root.has("displaySettings") && root.optJSONObject("displaySettings") == null) ||
             (root.has("quickActionBindings") &&
-                root.optJSONObject("quickActionBindings") == null)
+                root.optJSONObject("quickActionBindings") == null) ||
+            (root.has("weather") && root.optJSONObject("weather") == null)
         ) {
             null
         } else {
             val aggregate = parseFavorites(root.optJSONObject("favorites"))
             val settings = parseDisplaySettings(root.optJSONObject("displaySettings"))
             val bindings = parseBindings(root.optJSONObject("quickActionBindings"))
+            val weather = parseWeather(root.optJSONObject("weather"))
             if (aggregate == null || settings == null || bindings == null ||
-                !isValidOrderedFavoriteAggregate(aggregate)
+                weather == null || !isValidOrderedFavoriteAggregate(aggregate)
             ) {
                 null
             } else {
@@ -161,6 +182,7 @@ internal object SettingsBackupJson {
                     settings = settings,
                     bindings = bindings,
                     iconShape = parseIconShape(root.optJSONObject("iconShape")),
+                    weather = weather,
                 )
             }
         }
@@ -351,6 +373,29 @@ internal object SettingsBackupJson {
         return IconShapeSettings(mode = mode, freeformClip = clip)
     }
 
+    private fun parseWeather(section: JSONObject?): WeatherSettings? {
+        if (section == null) return WeatherSettings()
+        // Do not use optBoolean: it coerces strings into booleans.
+        val enabled = when (val raw = section.opt("enabled")) {
+            null -> false
+            is Boolean -> raw
+            else -> return null
+        }
+        val application = if (!section.has("application")) {
+            null
+        } else {
+            val identity = section.optJSONObject("application") ?: return null
+            val component = ComponentName.unflattenFromString(
+                identity.optString("component"),
+            ) ?: return null
+            LaunchableIdentity(
+                profileSerialNumber = identity.optLong("serial", -1L),
+                componentName = component,
+            ).takeIf { it.profileSerialNumber >= 0L } ?: return null
+        }
+        return WeatherSettings(enabled = enabled, application = application)
+    }
+
     private fun parseBindings(bindings: JSONObject?): QuickActionBindings? {
         val defaults = QuickActionBindings()
         if (bindings == null) return defaults
@@ -506,25 +551,28 @@ internal object SettingsBackupJson {
 
 /**
  * Replaces the complete current state with a parsed backup as one coordinated
- * operation. Favorites, display settings, bindings, and icon shape are replaced in
- * that order. Later failures compensate earlier writes. This is not a cross-file
- * atomic transaction; compensation can itself fail.
+ * operation. Favorites, display settings, bindings, icon shape, and weather settings
+ * are replaced in that order. Later failures compensate earlier writes. This is not a
+ * cross-file atomic transaction; compensation can itself fail.
  */
 internal class SettingsBackupRestoreCoordinator(
     private val favorites: BackupFavoritesAccess,
     private val settings: BackupSettingsAccess,
     private val bindings: BackupBindingsAccess,
     private val iconShape: BackupIconShapeAccess,
+    private val weather: BackupWeatherAccess,
 ) {
     suspend fun restore(backup: SettingsBackupState): Boolean {
         val previousFavorites = favorites.currentOrderedAggregate() ?: return false
         val previousSettings = settings.currentSettings() ?: return false
         val previousBindings = bindings.currentBindings() ?: return false
         val previousIconShape = iconShape.currentIconShapeSettings() ?: return false
+        val previousWeather = weather.currentWeatherSettings() ?: return false
         val favoritesChanged = backup.aggregate != previousFavorites
         val settingsChanged = backup.settings != previousSettings
         val bindingsChanged = backup.bindings != previousBindings
         val iconShapeChanged = backup.iconShape != previousIconShape
+        val weatherChanged = backup.weather != previousWeather
 
         if (favoritesChanged && !favorites.restoreAggregate(backup.aggregate)) {
             return false
@@ -558,6 +606,28 @@ internal class SettingsBackupRestoreCoordinator(
                 return false
             }
         }
+        if (weatherChanged) {
+            val weatherRestored = try {
+                weather.restoreWeatherSettings(backup.weather)
+            } catch (cancellation: CancellationException) {
+                compensateWeatherFailure(
+                    previousWeather, previousIconShape, previousBindings,
+                    previousSettings, previousFavorites,
+                    iconShapeChanged, bindingsChanged, settingsChanged, favoritesChanged,
+                )
+                throw cancellation
+            } catch (_: Exception) {
+                false
+            }
+            if (!weatherRestored) {
+                compensateWeatherFailure(
+                    previousWeather, previousIconShape, previousBindings,
+                    previousSettings, previousFavorites,
+                    iconShapeChanged, bindingsChanged, settingsChanged, favoritesChanged,
+                )
+                return false
+            }
+        }
         return true
     }
 
@@ -572,6 +642,33 @@ internal class SettingsBackupRestoreCoordinator(
     ) = withContext(NonCancellable) {
         // Also compensate the last stage: cancellation may arrive after its disk write.
         retryCompensation { iconShape.restoreIconShapeSettings(previousIconShape) }
+        if (bindingsChanged) {
+            retryCompensation { bindings.restoreBindings(previousBindings) }
+        }
+        if (settingsChanged) {
+            retryCompensation { settings.restoreSettings(previousSettings) }
+        }
+        if (favoritesChanged) {
+            retryCompensation { favorites.restoreAggregate(previousFavorites) }
+        }
+    }
+
+    private suspend fun compensateWeatherFailure(
+        previousWeather: WeatherSettings,
+        previousIconShape: IconShapeSettings,
+        previousBindings: QuickActionBindings,
+        previousSettings: DrawerDisplaySettings,
+        previousFavorites: OrderedFavoriteAggregate,
+        iconShapeChanged: Boolean,
+        bindingsChanged: Boolean,
+        settingsChanged: Boolean,
+        favoritesChanged: Boolean,
+    ) = withContext(NonCancellable) {
+        // Also compensate the last stage: cancellation may arrive after its disk write.
+        retryCompensation { weather.restoreWeatherSettings(previousWeather) }
+        if (iconShapeChanged) {
+            retryCompensation { iconShape.restoreIconShapeSettings(previousIconShape) }
+        }
         if (bindingsChanged) {
             retryCompensation { bindings.restoreBindings(previousBindings) }
         }
@@ -622,6 +719,8 @@ internal class SettingsBackupController(
     private val settings: BackupSettingsAccess,
     private val bindings: BackupBindingsAccess,
     private val iconShape: BackupIconShapeAccess,
+    private val weather: BackupWeatherAccess,
+    private val hasPreciseLocationPermission: () -> Boolean,
     private val homeSafeWidthDp: () -> Float?,
 ) : SettingsBackupControl {
     private val coordinator = SettingsBackupRestoreCoordinator(
@@ -629,6 +728,7 @@ internal class SettingsBackupController(
         settings = settings,
         bindings = bindings,
         iconShape = iconShape,
+        weather = weather,
     )
 
     override fun suggestedFileName(): String {
@@ -649,11 +749,13 @@ internal class SettingsBackupController(
             val currentSettings = settings.currentSettings() ?: return@withContext false
             val currentBindings = bindings.currentBindings() ?: return@withContext false
             val currentIconShape = iconShape.currentIconShapeSettings() ?: return@withContext false
+            val currentWeather = weather.currentWeatherSettings() ?: return@withContext false
             val document = SettingsBackupJson.serialize(
                 aggregate = aggregate,
                 settings = currentSettings,
                 bindings = currentBindings,
                 iconShape = currentIconShape,
+                weather = currentWeather,
             )
             context.contentResolver.openOutputStream(uri, WRITE_MODE)?.use { output ->
                 output.write(document.toByteArray())
@@ -700,7 +802,18 @@ internal class SettingsBackupController(
                     resources.displayMetrics.density
             },
         ) ?: return false
-        return coordinator.restore(backup = backup.copy(aggregate = aggregate))
+        // Restoring a switch state of on without precise location permission keeps the
+        // switch off while still restoring the selected weather application.
+        val restoredWeather = if (
+            backup.weather.enabled && !hasPreciseLocationPermission()
+        ) {
+            backup.weather.copy(enabled = false)
+        } else {
+            backup.weather
+        }
+        return coordinator.restore(
+            backup = backup.copy(aggregate = aggregate, weather = restoredWeather),
+        )
     }
 
     private companion object {

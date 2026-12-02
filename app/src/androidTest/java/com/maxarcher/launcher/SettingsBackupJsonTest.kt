@@ -29,7 +29,7 @@ class SettingsBackupJsonTest {
                 )
             }
             val document = SettingsBackupJson.serialize(aggregate, testSettings())
-            assertEquals(8, JSONObject(document).getInt("schemaVersion"))
+            assertEquals(9, JSONObject(document).getInt("schemaVersion"))
             assertEquals(aggregate, SettingsBackupJson.parse(document)?.aggregate)
         }
     }
@@ -141,6 +141,68 @@ class SettingsBackupJsonTest {
         assertEquals(IconShapeSettings(), parsed?.iconShape)
         assertEquals(testAggregate(), parsed?.aggregate)
         assertEquals(testSettings(), parsed?.settings)
+    }
+
+    @Test
+    fun roundTripPreservesWeatherSwitchAndApplication() {
+        val weather = WeatherSettings(
+            enabled = true,
+            application = identity(7),
+        )
+
+        val parsed = SettingsBackupJson.parse(
+            SettingsBackupJson.serialize(
+                aggregate = testAggregate(),
+                settings = testSettings(),
+                weather = weather,
+            ),
+        )
+
+        assertEquals(weather, parsed?.weather)
+    }
+
+    @Test
+    fun missingWeatherSectionRestoresOffAndNoApplication() {
+        val document = validBackupDocument()
+        document.remove("weather")
+
+        val parsed = SettingsBackupJson.parse(document.toString())
+
+        assertEquals(WeatherSettings(), parsed?.weather)
+    }
+
+    @Test
+    fun weatherWithoutApplicationRestoresSelectedNone() {
+        val parsed = SettingsBackupJson.parse(
+            validBackupDocument()
+                .put("weather", JSONObject().put("enabled", false))
+                .toString(),
+        )
+
+        assertEquals(WeatherSettings(), parsed?.weather)
+    }
+
+    @Test
+    fun invalidWeatherApplicationRejectsTheBackup() {
+        val section = JSONObject()
+            .put("enabled", true)
+            .put("application", JSONObject().put("serial", 1))
+        val parsed = SettingsBackupJson.parse(
+            validBackupDocument().put("weather", section).toString(),
+        )
+
+        assertNull(parsed)
+    }
+
+    @Test
+    fun nonBooleanWeatherEnabledRejectsTheBackup() {
+        val parsed = SettingsBackupJson.parse(
+            validBackupDocument()
+                .put("weather", JSONObject().put("enabled", "true"))
+                .toString(),
+        )
+
+        assertNull(parsed)
     }
 
     @Test
