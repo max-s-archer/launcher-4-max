@@ -1,6 +1,6 @@
 # Iteration 42: Corrections and Acceptance
 
-> Applicable version contract: [1.9.0 delivery](delivery.md). This planned contract does not authorize implementation, commits, pushes, tags, or publication.
+> Applicable version contract: [1.9.0 delivery](delivery.md). The delivery authorizes in-scope implementation. It does not authorize commits, pushes, tags, or publication.
 
 ## Objective
 

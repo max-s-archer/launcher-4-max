@@ -2,7 +2,7 @@
 
 > Semantic source: English. Chinese counterpart: [delivery.zh-CN.md](delivery.zh-CN.md).
 >
-> This delivery is in progress. It authorizes Iteration 41 implementation only. It does not authorize commits, pushes, tags, or publication.
+> This delivery is in progress. It authorizes in-scope implementation for Iterations 41 and 42. It does not authorize commits, pushes, tags, or publication.
 
 ## Version intent
 
@@ -44,7 +44,7 @@ Primary risks are location-permission handling, keeping the API Key out of publi
 | Iteration | Status | Updated | Basis |
 | --- | --- | --- | --- |
 | [Iteration 41: Current Weather](iteration-41-current-weather.md) | `Completed` | 2026-12-01 | The author accepted the six-slice weather result on the primary device. |
-| [Iteration 42: Corrections and Acceptance](iteration-42-corrections-acceptance.md) | `Planned` | 2026-11-30 | The author requested one later iteration for small fixes, completed fixes, and final acceptance. |
+| [Iteration 42: Corrections and Acceptance](iteration-42-corrections-acceptance.md) | `In Progress` | 2026-12-02 | The author authorized the scoped correction work and final acceptance preparation. |
 
 ## Iteration evidence and results
 
@@ -54,7 +54,7 @@ Primary risks are location-permission handling, keeping the API Key out of publi
 
 ### Iteration 42: Corrections and Acceptance
 
-[Contract](iteration-42-corrections-acceptance.md). Status: `Planned`. The post-1.8.0 fixes exist in source history, but this version has not yet accepted them. Follow-up owner: project author. Final author decision: not applicable yet.
+[Contract](iteration-42-corrections-acceptance.md). Status: `In Progress`. The author authorized the scoped correction work on 2026-12-02. This slice corrects two failure boundaries from [Home behavior](../../product/surfaces/home.md#current-weather): unconfigured builds showing cached weather, and missing icons appearing beside real temperatures. It masks unconfigured values and rejects incomplete results. It also corrects weather content sitting higher than the date by aligning text baselines while retaining the existing 48dp height from [Home presentation](../../product/presentation/home.md). The three `WeatherPresentationUiTest` cases cover unconfigured cached values, incomplete values, and a complete result, including baseline and height checks; their shared baseline reader was corrected after returning `Unspecified`. The author confirmed the UI correction and reported all validation passed after the test fix on 2026-12-02. Agent `git diff --check`, changed Kotlin line-width checks, and static code review: `Passed`. Agent-run Gradle build and instrumented tests: `Not run`. Author-reported correction validation: `Passed`; specific commands and device details were not supplied. Complete Iteration 42 primary-device final acceptance: `Unknown`. Follow-up owner: project author. Final iteration acceptance decision: not applicable yet.
 
 ## Dependencies and sequence
 
@@ -70,7 +70,7 @@ This planning record allocates no `versionName`, `versionCode`, tag, or GitHub R
 
 ## Known limitations and legacy issues
 
-- The final weather row-height tuning remains for Iteration 42 validation; the accepted values are recorded in the presentation contract.
+- The author confirmed the focused weather/date alignment correction; complete Iteration 42 acceptance remains outstanding.
 - Broader device coverage remains unknown until performed.
 
 ## Completion criteria

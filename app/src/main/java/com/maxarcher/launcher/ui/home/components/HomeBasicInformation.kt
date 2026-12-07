@@ -34,6 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -126,7 +130,7 @@ internal fun HomeBasicInformation(
                 style = LocalTextStyle.current.copy(shadow = foregroundShadow),
                 textAlign = TextAlign.Start,
             )
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            DateAndWeatherRow {
                 Text(
                     text = HomeDateTimeFormatter.dateAndWeekday(context, now),
                     modifier = Modifier
@@ -156,6 +160,13 @@ internal fun HomeBasicInformation(
                     textAlign = TextAlign.Start,
                 )
                 if (showWeather) {
+                    val successfulWeather = weatherConfigured &&
+                        weatherIconSvg != null &&
+                        weatherTemperature != null
+                    val displayedWeatherIconSvg = weatherIconSvg.takeIf { successfulWeather }
+                    val displayedWeatherTemperature = weatherTemperature.takeIf {
+                        successfulWeather
+                    }
                     Row(
                         modifier = Modifier
                             .height(dimensionResource(R.dimen.home_date_height))
@@ -170,7 +181,7 @@ internal fun HomeBasicInformation(
                         val iconDescription = when {
                             !weatherConfigured ->
                                 stringResource(R.string.weather_not_configured)
-                            weatherTemperature != null ->
+                            displayedWeatherTemperature != null ->
                                 stringResource(R.string.weather_icon_and_temperature)
                             else -> stringResource(R.string.weather_unavailable)
                         }
@@ -182,14 +193,14 @@ internal fun HomeBasicInformation(
                             )
                             .size(dimensionResource(R.dimen.home_weather_icon_size))
                             .clipToBounds()
-                        if (weatherIconSvg != null) {
+                        if (displayedWeatherIconSvg != null) {
                             Canvas(
                                 modifier = iconModifier.semantics {
                                     contentDescription = iconDescription
                                 },
                             ) {
                                 drawQweatherIcon(
-                                    svg = weatherIconSvg,
+                                    svg = displayedWeatherIconSvg,
                                     color = Color.White,
                                 )
                             }
@@ -202,11 +213,16 @@ internal fun HomeBasicInformation(
                             )
                         }
                         Text(
-                            text = weatherTemperature
+                            text = displayedWeatherTemperature
                                 ?: stringResource(R.string.weather_temperature_unavailable),
-                            modifier = Modifier.padding(
-                                start = dimensionResource(R.dimen.home_date_text_start_inset),
-                            ),
+                            modifier = Modifier
+                                .height(dimensionResource(R.dimen.home_date_height))
+                                .padding(
+                                    start = dimensionResource(
+                                        R.dimen.home_date_text_start_inset,
+                                    ),
+                                )
+                                .wrapContentHeight(align = Alignment.CenterVertically),
                             color = MaterialTheme.colorScheme.onBackground,
                             fontSize = dimensionResource(R.dimen.home_date_text_size).value.sp,
                             fontWeight = FontWeight.Normal,
@@ -343,5 +359,39 @@ private fun launchPlatformDestination(
         Toast.makeText(context, failureMessage, Toast.LENGTH_SHORT).show()
     } catch (_: SecurityException) {
         Toast.makeText(context, failureMessage, Toast.LENGTH_SHORT).show()
+    }
+}
+
+// A fixed-height weather Row has no FirstBaseline, so Row.alignByBaseline places that state at
+// the top. Measure both targets, then shift the weather so its text baseline matches the date.
+// Layout, not SubcomposeLayout: the information Row queries intrinsic height.
+@Composable
+private fun DateAndWeatherRow(content: @Composable () -> Unit) {
+    Layout(content = content) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(loose) }
+        val width = placeables.sumOf(Placeable::width)
+            .coerceIn(constraints.minWidth, constraints.maxWidth)
+        val height = (placeables.maxOfOrNull(Placeable::height) ?: 0)
+            .coerceAtLeast(constraints.minHeight)
+        val dateBaseline = placeables.firstOrNull()?.get(FirstBaseline)
+            ?: AlignmentLine.Unspecified
+        layout(width = width, height = height) {
+            var x = 0
+            placeables.forEachIndexed { index, placeable ->
+                val weatherBaseline = placeable[FirstBaseline]
+                val y = if (
+                    index > 0 &&
+                    dateBaseline != AlignmentLine.Unspecified &&
+                    weatherBaseline != AlignmentLine.Unspecified
+                ) {
+                    dateBaseline - weatherBaseline
+                } else {
+                    0
+                }
+                placeable.placeRelative(x = x, y = y)
+                x += placeable.width
+            }
+        }
     }
 }

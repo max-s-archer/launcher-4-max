@@ -82,9 +82,10 @@ internal class CurrentWeatherRequest(
             val weather = if (status in HTTP_SUCCESS_RANGE) parseCurrentWeather(body) else null
             val iconUrl = weather?.conditionCode?.let(::qweatherIconUrl)
             if (weather == null || iconUrl == null) {
-                weather
+                null
             } else {
-                weather.copy(iconSvg = loadWeatherIcon(iconUrl))
+                val iconSvg = loadWeatherIcon(iconUrl)
+                weather.copy(iconSvg = iconSvg).takeIf { iconSvg != null }
             }
         } catch (error: Exception) {
             Log.i(LOG_TAG, "request failed message=${error.message}")
