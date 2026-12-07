@@ -149,7 +149,7 @@
     <string name="settings_data_restore_confirm">Restore</string>
     <string name="quick_action_settings">Quick action settings</string>
     <string name="icon_shape">Icon shape</string>
-    <string name="weather">Weather</string>
+    <string name="weather">Basic information simple weather</string>
     <string name="weather_enable">Enable current weather</string>
     <string name="weather_provider">QWeather</string>
     <string name="weather_application_not_selected">Not selected</string>

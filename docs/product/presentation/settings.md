@@ -108,8 +108,9 @@ This document owns exact Settings typography and row geometry. [Settings behavio
 
 ## Weather settings page
 
-- The `Weather` page reuses the Settings top app bar and non-scrolling page defined for the
-  [Home bottom app bar settings page](#home-bottom-app-bar-settings-page). Its title is `Weather`.
+- The `Basic information simple weather` page reuses the Settings top app bar and non-scrolling
+  page defined for the [Home bottom app bar settings page](#home-bottom-app-bar-settings-page).
+  Its title is `Basic information simple weather`.
   From top to bottom it shows one master switch, one preview window, and one bottom information
   region. It reserves `32dp` of bottom padding after that region inside the safe area.
 - The preview window follows the Home bottom app bar window: it is fully transparent, uses
