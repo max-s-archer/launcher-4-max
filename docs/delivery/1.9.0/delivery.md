@@ -44,7 +44,7 @@ Primary risks are location-permission handling, keeping the API Key out of publi
 | Iteration | Status | Updated | Basis |
 | --- | --- | --- | --- |
 | [Iteration 41: Current Weather](iteration-41-current-weather.md) | `Completed` | 2026-12-01 | The author accepted the six-slice weather result on the primary device. |
-| [Iteration 42: Corrections and Acceptance](iteration-42-corrections-acceptance.md) | `In Progress` | 2026-12-02 | The author authorized the scoped correction work and final acceptance preparation. |
+| [Iteration 42: Corrections and Acceptance](iteration-42-corrections-acceptance.md) | `Completed` | 2026-12-03 | The author accepted the integrated primary-device result. |
 
 ## Iteration evidence and results
 
@@ -54,7 +54,7 @@ Primary risks are location-permission handling, keeping the API Key out of publi
 
 ### Iteration 42: Corrections and Acceptance
 
-[Contract](iteration-42-corrections-acceptance.md). Status: `In Progress`. The author authorized the scoped correction work on 2026-12-02. This slice corrects two failure boundaries from [Home behavior](../../product/surfaces/home.md#current-weather): unconfigured builds showing cached weather, and missing icons appearing beside real temperatures. It masks unconfigured values and rejects incomplete results. It also corrects weather content sitting higher than the date by aligning text baselines while retaining the existing 48dp height from [Home presentation](../../product/presentation/home.md). The three `WeatherPresentationUiTest` cases cover unconfigured cached values, incomplete values, and a complete result, including baseline and height checks; their shared baseline reader was corrected after returning `Unspecified`. The author confirmed the UI correction and reported all validation passed after the test fix on 2026-12-02. On 2026-12-03, `29d77be536677ab43407cbeb15104a3f7603e5be` renamed the Settings entry and page title to the accepted label `Basic information simple weather`. Agent `git diff --check` and changed-line review for that label: `Passed`. Agent-run Gradle build and instrumented tests: `Not run`. Author-reported correction validation: `Passed`; specific commands and device details were not supplied. The renamed label and complete Iteration 42 primary-device final acceptance: `Unknown`. Follow-up owner: project author. Final iteration acceptance decision: not applicable yet.
+[Contract](iteration-42-corrections-acceptance.md). Status: `Completed`. The author authorized the scoped correction work on 2026-12-02. This slice corrects two failure boundaries from [Home behavior](../../product/surfaces/home.md#current-weather): unconfigured builds showing cached weather, and missing icons appearing beside real temperatures. It masks unconfigured values and rejects incomplete results. It also corrects weather content sitting higher than the date by aligning text baselines while retaining the existing 48dp height from [Home presentation](../../product/presentation/home.md). The three `WeatherPresentationUiTest` cases cover unconfigured cached values, incomplete values, and a complete result, including baseline and height checks; their shared baseline reader was corrected after returning `Unspecified`. The author confirmed the UI correction and reported all validation passed after the test fix on 2026-12-02. On 2026-12-03, `29d77be536677ab43407cbeb15104a3f7603e5be` renamed the Settings entry and page title to the accepted label `Basic information simple weather`. Agent `git diff --check` and changed-line review for that label: `Passed`. Agent-run Gradle build and instrumented tests: `Not run`. The author accepted the compiled result and the integrated primary-device behavior on 2026-12-03; specific commands and device details were not supplied. Follow-up owner: project author. Final author decision: accepted.
 
 ## Dependencies and sequence
 
@@ -70,8 +70,7 @@ This planning record allocates no `versionName`, `versionCode`, tag, or GitHub R
 
 ## Known limitations and legacy issues
 
-- The author confirmed the focused weather/date alignment correction; complete Iteration 42 acceptance remains outstanding.
-- Broader device coverage remains unknown until performed.
+- The author accepted the Iteration 42 primary-device result on 2026-12-03. Broader device coverage remains unknown until performed.
 
 ## Completion criteria
 
