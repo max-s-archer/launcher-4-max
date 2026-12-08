@@ -54,7 +54,7 @@
 
 ### 迭代 42：修正与验收
 
-[契约](iteration-42-corrections-acceptance.zh-CN.md)。状态：`In Progress`。作者于 2026-12-02 授权范围内的修正工作。本切片修正 [Home 行为](../../product/surfaces/home.zh-CN.md#当前天气)中的两个失败边界：未配置构建显示缓存天气，以及缺失图标与真实温度同时出现。修正会屏蔽未配置的天气值，并拒绝不完整结果。同时通过对齐文字基线修正天气内容相比日期略高的问题，保留 [Home 呈现](../../product/presentation/home.zh-CN.md)中既有的 48dp 高度。`WeatherPresentationUiTest` 的三个测试覆盖未配置缓存值、不完整值和完整结果，包含基线及高度检查；共享基线读取方法在返回 `Unspecified` 后已修正。作者确认 UI 修正有效，并于 2026-12-02 反馈测试修复后所有验证通过。Agent `git diff --check`、变更 Kotlin 行宽检查及代码静态审查：`Passed`。Agent 执行的 Gradle 构建和仪器测试：`Not run`。作者报告的修正验证：`Passed`；未提供具体命令和设备详情。完整迭代 42 的主设备最终验收：`Unknown`。后续责任人：项目作者。迭代最终验收决定：尚不适用。
+[契约](iteration-42-corrections-acceptance.zh-CN.md)。状态：`In Progress`。作者于 2026-12-02 授权范围内的修正工作。本切片修正 [Home 行为](../../product/surfaces/home.zh-CN.md#当前天气)中的两个失败边界：未配置构建显示缓存天气，以及缺失图标与真实温度同时出现。修正会屏蔽未配置的天气值，并拒绝不完整结果。同时通过对齐文字基线修正天气内容相比日期略高的问题，保留 [Home 呈现](../../product/presentation/home.zh-CN.md)中既有的 48dp 高度。`WeatherPresentationUiTest` 的三个测试覆盖未配置缓存值、不完整值和完整结果，包含基线及高度检查；共享基线读取方法在返回 `Unspecified` 后已修正。作者确认 UI 修正有效，并于 2026-12-02 反馈测试修复后所有验证通过。2026-12-03，`29d77be536677ab43407cbeb15104a3f7603e5be` 将设置入口和页面标题改为已接受文案 `基础信息区简易天气`。Agent 对该文案的 `git diff --check` 与变更行检查：`Passed`。Agent 执行的 Gradle 构建和仪器测试：`Not run`。作者报告的修正验证：`Passed`；未提供具体命令和设备详情。更名后的文案与完整迭代 42 的主设备最终验收：`Unknown`。后续责任人：项目作者。迭代最终验收决定：尚不适用。
 
 ## 依赖与顺序
 

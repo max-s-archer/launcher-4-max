@@ -24,6 +24,7 @@ The Drawer index bubble, index-drag behavior, and Home favorite presentation alr
 - The favorite-surface correction in `22ad33fb44556a3017fdaa82005e6c27741703d1`, pending acceptance in this version.
 - The structural cleanup in `8d5bc49f9cc0a5785d7d9df44b0730de25f4c2af`, `49b0a8d31b78c78464cd0d95dbd4b43268b88901`, `4ce5779fc3b8d42403131b483180302d3852f4c8`, `ebfc08a6c5b84ff5419a62901424019d9e682c05`, `c14810be846f15f759a4c251bedc3847f0656de8`, `7609ca035dda1a1b9959f014182e87fed556c04b`, and `cae74c13eb19a8b50cd27211bbc4cd75b22e1dda`, pending acceptance in this version.
 - Small defect fixes found while validating Iteration 41, when they preserve an existing contract and add no capability.
+- The Settings entry and page title use the accepted label `Basic information simple weather` in `29d77be536677ab43407cbeb15104a3f7603e5be`, pending primary-device acceptance.
 - Final primary-device acceptance of weather, Home, Drawer, and Settings.
 
 ## Excluded work
