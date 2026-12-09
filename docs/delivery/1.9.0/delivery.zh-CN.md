@@ -10,7 +10,7 @@
 
 ## 交付级别
 
-`Author daily-use baseline`，定义见[发布治理](../../release.zh-CN.md)。本规划不分配版本标识。
+`Author daily-use baseline`，定义见[发布治理](../../release.zh-CN.md)。配置标识为 `versionName 1.9.0`、`versionCode 12`，于 2026-12-03 按下一个未使用的版本码分配。本次分配不记录已验收 APK、摘要、签名证据、tag 或 GitHub Release。本地配置的 API Key 可能进入本地 APK，不得进入 Git、文档或公开发布制品。
 
 ## 产品引用
 
@@ -66,7 +66,7 @@
 
 ## 产物与发布要求
 
-本规划不分配 `versionName`、`versionCode`、tag 或 GitHub Release。
+配置标识为 `versionName 1.9.0`、`versionCode 12`。本记录不分配已验收 APK、摘要、tag 或 GitHub Release。
 
 ## 已知局限与遗留问题
 

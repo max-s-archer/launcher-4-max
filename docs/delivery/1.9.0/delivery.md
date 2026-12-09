@@ -10,7 +10,7 @@
 
 ## Delivery level
 
-`Author daily-use baseline`, as defined by [release governance](../../release.md). Version identity is not allocated by this planning record.
+`Author daily-use baseline`, as defined by [release governance](../../release.md). The configured identity is `versionName 1.9.0` and `versionCode 12`, allocated as the next unused code on 2026-12-03. This allocation records no accepted APK, digest, signing evidence, tag, or GitHub Release. A locally configured API Key may be embedded in a local APK and must not enter Git, documentation, or a published artifact.
 
 ## Product references
 
@@ -66,7 +66,7 @@ The author validates both iterations on the primary physical device. Unperformed
 
 ## Artifact and release requirements
 
-This planning record allocates no `versionName`, `versionCode`, tag, or GitHub Release.
+The configured identity is `versionName 1.9.0` and `versionCode 12`. This record allocates no accepted APK, digest, tag, or GitHub Release.
 
 ## Known limitations and legacy issues
 
